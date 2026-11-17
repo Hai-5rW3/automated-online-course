@@ -19,6 +19,7 @@ namespace 全自动网课
         private const string AllCoursesText = "全部课程类型";
         private const int DesignClientWidth = 1280;
         private const int DesignSplitterDistance = 380;
+        private const int MaxEndTextRegionCount = 32;
 
         private readonly ConfigStore configStore;
         private readonly List<CourseConfig> configs;
@@ -26,7 +27,7 @@ namespace 全自动网课
         private readonly AutomateClass automateClass;
 
         private CourseConfig editingConfig;
-        private Rectangle? endTextRegion;
+        private List<Rectangle> endTextRegions = new List<Rectangle>();
         private Rectangle? questionRegion;
         private Rectangle? optionRegion;
         private Point? blankPoint;
@@ -340,7 +341,7 @@ namespace 全自动网课
                 textBoxUmiPath.Text = config.UmiOcrPath ?? string.Empty;
                 numericVideoCount.Value = ClampVideoCount(config.VideoCount);
 
-                endTextRegion = ToNullableRegion(config.EndTextRegion);
+                endTextRegions = FilterEndTextRegions(config.EndTextRegions);
                 questionRegion = ToNullableRegion(config.QuestionRegion);
                 optionRegion = ToNullableRegion(config.OptionRegion);
                 blankPoint = ToNullablePoint(config.QuestionBlankPoint);
@@ -704,7 +705,7 @@ namespace 全自动网课
             config.CourseType = course != null ? course.Value : CourseType.PsychologicalHealth;
             config.OcrEngine = ocr != null ? ocr.Value : OcrEngineType.WindowsOcr;
             config.UmiOcrPath = textBoxUmiPath.Text.Trim();
-            config.EndTextRegion = endTextRegion ?? Rectangle.Empty;
+            config.EndTextRegions = new List<Rectangle>(endTextRegions);
             config.QuestionRegion = questionRegion ?? Rectangle.Empty;
             config.OptionRegion = optionRegion ?? Rectangle.Empty;
             config.QuestionBlankPoint = blankPoint ?? Point.Empty;
@@ -1010,10 +1011,42 @@ namespace 全自动网课
             Rectangle? region = await PickRegionAsync();
             if (region.HasValue)
             {
-                endTextRegion = region;
+                if (endTextRegions.Count >= MaxEndTextRegionCount)
+                {
+                    MessageBox.Show(
+                        this,
+                        string.Format("结束语区域最多只能配置 {0} 个。", MaxEndTextRegionCount),
+                        "提示",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                    return;
+                }
+
+                // 允许多个结束语区域：每次选择都追加到列表，重复的区域只保留一个。
+                if (endTextRegions.Contains(region.Value))
+                {
+                    logger.Warn("结束语区域已在列表中，已忽略重复选择。");
+                    return;
+                }
+
+                endTextRegions.Add(region.Value);
                 UpdateCoordinateDisplays();
                 SetDirty(true);
             }
+        }
+
+        private void BtnRemoveEndRegion_Click(object sender, EventArgs e)
+        {
+            int index = listBoxEndRegions.SelectedIndex;
+            if (index < 0 || index >= endTextRegions.Count)
+            {
+                MessageBox.Show(this, "请先在列表中选择要删除的结束语区域。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            endTextRegions.RemoveAt(index);
+            UpdateCoordinateDisplays();
+            SetDirty(true);
         }
 
         private async void BtnPickQuestionRegion_Click(object sender, EventArgs e)
@@ -1040,9 +1073,9 @@ namespace 全自动网课
 
         private void BtnClearEndRegion_Click(object sender, EventArgs e)
         {
-            if (endTextRegion.HasValue)
+            if (endTextRegions.Count > 0)
             {
-                endTextRegion = null;
+                endTextRegions.Clear();
                 UpdateCoordinateDisplays();
                 SetDirty(true);
             }
@@ -1277,7 +1310,29 @@ namespace 全自动网课
 
         private void UpdateCoordinateDisplays()
         {
-            textBoxEndRegion.Text = FormatRegion(endTextRegion);
+            listBoxEndRegions.BeginUpdate();
+            try
+            {
+                int previousIndex = listBoxEndRegions.SelectedIndex;
+                listBoxEndRegions.Items.Clear();
+                for (int i = 0; i < endTextRegions.Count; i++)
+                {
+                    listBoxEndRegions.Items.Add(string.Format(
+                        "{0}. {1}",
+                        i + 1,
+                        FormatRegion(endTextRegions[i])));
+                }
+
+                if (previousIndex >= 0 && previousIndex < listBoxEndRegions.Items.Count)
+                {
+                    listBoxEndRegions.SelectedIndex = previousIndex;
+                }
+            }
+            finally
+            {
+                listBoxEndRegions.EndUpdate();
+            }
+
             textBoxQuestionRegion.Text = FormatRegion(questionRegion);
             textBoxOptionRegion.Text = FormatRegion(optionRegion);
 
@@ -1314,6 +1369,28 @@ namespace 全自动网课
         private static Rectangle? ToNullableRegion(Rectangle rectangle)
         {
             return rectangle.Width > 0 && rectangle.Height > 0 ? rectangle : (Rectangle?)null;
+        }
+
+        /// <summary>
+        /// 过滤无效或重复的结束语区域，保证界面列表与识别逻辑一致。
+        /// </summary>
+        private static List<Rectangle> FilterEndTextRegions(IEnumerable<Rectangle> regions)
+        {
+            List<Rectangle> result = new List<Rectangle>();
+            if (regions == null)
+            {
+                return result;
+            }
+
+            foreach (Rectangle region in regions)
+            {
+                if (region.Width > 0 && region.Height > 0 && !result.Contains(region))
+                {
+                    result.Add(region);
+                }
+            }
+
+            return result;
         }
 
         private static Point? ToNullablePoint(Point point)
@@ -1371,7 +1448,7 @@ namespace 全自动网课
             {
                 bool accepted = automateClass.SetData(
                     config.OcrEngine == OcrEngineType.UmiOcr ? config.UmiOcrPath : null,
-                    config.EndTextRegion,
+                    config.EndTextRegions.ToArray(),
                     config.QuestionRegion,
                     config.OptionRegion,
                     config.NextVideoPoint,
@@ -1449,9 +1526,13 @@ namespace 全自动网课
         {
             List<string> errors = new List<string>();
 
-            if (!IsValidRegion(config.EndTextRegion))
+            if (config.EndTextRegions == null || config.EndTextRegions.Count == 0)
             {
-                errors.Add("结束语识别区域（选择区域）");
+                errors.Add("结束语识别区域（至少添加一个区域）");
+            }
+            else if (config.EndTextRegions.Exists(region => !IsValidRegion(region)))
+            {
+                errors.Add("结束语识别区域（存在无效区域，请删除后重新选择）");
             }
 
             if (!IsValidRegion(config.QuestionRegion))
@@ -1712,6 +1793,8 @@ namespace 全自动网课
             text.AppendLine();
             text.AppendLine("二、选择屏幕区域");
             text.AppendLine("- 点击某一行的“选择区域”，主窗口会最小化并进入全屏截图选择模式。");
+            text.AppendLine("- 结束语区域支持配置多个：每次点击“添加区域”都会追加一条，选中后可以“删除选中”或“清空”。");
+            text.AppendLine("  程序会逐个识别所有结束语区域，识别结果共用同一套结束语规则，任一区域命中即视为视频结束。");
             text.AppendLine("- 鼠标指针为绿色十字，十字参考线一直延伸到屏幕边缘。");
             text.AppendLine("- 按下左键前全屏只有半透明深色遮罩，不会出现任何默认选区或亮色矩形。");
             text.AppendLine("- 按住鼠标左键拖拽绘制矩形，选区内部恢复正常亮度，选区之外显示半透明深色遮罩。");

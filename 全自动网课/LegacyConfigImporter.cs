@@ -82,7 +82,7 @@ namespace 全自动网课
                     CourseType = (CourseType)courseTypeIndex,
                     OcrEngine = useUmi ? OcrEngineType.UmiOcr : OcrEngineType.WindowsOcr,
                     UmiOcrPath = useUmi ? processFilePath : string.Empty,
-                    EndTextRegion = endTextRegion,
+                    EndTextRegions = new List<Rectangle> { endTextRegion },
                     QuestionRegion = questionRegion,
                     OptionRegion = optionRegion,
                     QuestionBlankPoint = questionBlankPoint,

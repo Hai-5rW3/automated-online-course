@@ -31,9 +31,17 @@ namespace 全自动网课
         public const string LegacyFileName = "配置.txt";
 
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("QZDWCFG1");
-        private const int CurrentVersion = 1;
+        /// <summary>
+        /// 当前配置格式版本。版本 2 开始，结束语区域由单个矩形改为矩形列表。
+        /// </summary>
+        private const int CurrentVersion = 2;
+        /// <summary>
+        /// 仍可读取的最低配置格式版本。
+        /// </summary>
+        private const int MinSupportedVersion = 1;
         private const int MaxPayloadBytes = 16 * 1024 * 1024;
         private const int MaxConfigCount = 5000;
+        private const int MaxEndTextRegionCount = 32;
         private const int MaxTextChars = 512;
         private const int MaxTextBytes = 4096;
         private const int MaxCoordinate = 1000000;
@@ -105,11 +113,12 @@ namespace 全自动网课
                     }
 
                     int version = reader.ReadInt32();
-                    if (version != CurrentVersion)
+                    if (version < MinSupportedVersion || version > CurrentVersion)
                     {
                         throw new InvalidDataException(string.Format(
-                            "不支持的配置版本：{0}（当前程序支持版本 {1}）。",
+                            "不支持的配置版本：{0}（当前程序支持版本 {1} 到 {2}）。",
                             version,
+                            MinSupportedVersion,
                             CurrentVersion));
                     }
 
@@ -131,7 +140,7 @@ namespace 全自动网课
                         throw new InvalidDataException("配置数据校验失败，文件可能已损坏。");
                     }
 
-                    return Deserialize(payload);
+                    return Deserialize(payload, version);
                 }
             }
             catch (Exception ex)
@@ -249,7 +258,7 @@ namespace 全自动网课
             writer.Write((int)config.CourseType);
             writer.Write((int)config.OcrEngine);
             WriteText(writer, config.UmiOcrPath);
-            WriteRectangle(writer, config.EndTextRegion);
+            WriteRegions(writer, config.EndTextRegions);
             WriteRectangle(writer, config.QuestionRegion);
             WriteRectangle(writer, config.OptionRegion);
             WritePoint(writer, config.QuestionBlankPoint);
@@ -261,7 +270,7 @@ namespace 全自动网课
             writer.Write(config.UpdatedAt.ToBinary());
         }
 
-        private static List<CourseConfig> Deserialize(byte[] payload)
+        private static List<CourseConfig> Deserialize(byte[] payload, int version)
         {
             using (MemoryStream stream = new MemoryStream(payload, false))
             using (BinaryReader reader = new BinaryReader(stream, Encoding.UTF8, true))
@@ -275,7 +284,7 @@ namespace 全自动网课
                 List<CourseConfig> configs = new List<CourseConfig>(count);
                 for (int i = 0; i < count; i++)
                 {
-                    configs.Add(ReadConfig(reader));
+                    configs.Add(ReadConfig(reader, version));
                 }
 
                 // 修复异常数据造成的空 Id / 重复 Id。
@@ -293,7 +302,7 @@ namespace 全自动网课
             }
         }
 
-        private static CourseConfig ReadConfig(BinaryReader reader)
+        private static CourseConfig ReadConfig(BinaryReader reader, int version)
         {
             CourseConfig config = new CourseConfig();
 
@@ -324,7 +333,15 @@ namespace 全自动网课
 
             config.OcrEngine = (OcrEngineType)ocrEngine;
             config.UmiOcrPath = ReadText(reader);
-            config.EndTextRegion = ReadRectangle(reader);
+            if (version >= 2)
+            {
+                config.EndTextRegions = ReadRegions(reader);
+            }
+            else
+            {
+                // 版本 1 只保存一个结束语区域，读取后转换为单元素列表。
+                config.EndTextRegions = new List<System.Drawing.Rectangle> { ReadRectangle(reader) };
+            }
             config.QuestionRegion = ReadRectangle(reader);
             config.OptionRegion = ReadRectangle(reader);
             config.QuestionBlankPoint = ReadPoint(reader);
@@ -349,6 +366,18 @@ namespace 全自动网课
             if (config.UmiOcrPath == null)
             {
                 config.UmiOcrPath = string.Empty;
+            }
+
+            if (config.EndTextRegions == null)
+            {
+                config.EndTextRegions = new List<System.Drawing.Rectangle>();
+            }
+
+            // 只保留有效区域，并限制数量，避免异常数据拖慢识别。
+            config.EndTextRegions.RemoveAll(region => region.Width <= 0 || region.Height <= 0);
+            if (config.EndTextRegions.Count > MaxEndTextRegionCount)
+            {
+                config.EndTextRegions.RemoveRange(MaxEndTextRegionCount, config.EndTextRegions.Count - MaxEndTextRegionCount);
             }
 
             if (config.ScreenWidth < 0 || config.ScreenWidth > 100000)
@@ -400,6 +429,37 @@ namespace 全自动网课
             }
 
             return Encoding.UTF8.GetString(bytes);
+        }
+
+        private static void WriteRegions(BinaryWriter writer, List<System.Drawing.Rectangle> regions)
+        {
+            regions = regions ?? new List<System.Drawing.Rectangle>();
+            List<System.Drawing.Rectangle> valid = regions.FindAll(
+                region => region.Width > 0 && region.Height > 0);
+
+            int count = Math.Min(valid.Count, MaxEndTextRegionCount);
+            writer.Write(count);
+            for (int i = 0; i < count; i++)
+            {
+                WriteRectangle(writer, valid[i]);
+            }
+        }
+
+        private static List<System.Drawing.Rectangle> ReadRegions(BinaryReader reader)
+        {
+            int count = reader.ReadInt32();
+            if (count < 0 || count > MaxEndTextRegionCount)
+            {
+                throw new InvalidDataException("结束语区域数量异常。");
+            }
+
+            List<System.Drawing.Rectangle> regions = new List<System.Drawing.Rectangle>(count);
+            for (int i = 0; i < count; i++)
+            {
+                regions.Add(ReadRectangle(reader));
+            }
+
+            return regions;
         }
 
         private static void WriteRectangle(BinaryWriter writer, System.Drawing.Rectangle rectangle)

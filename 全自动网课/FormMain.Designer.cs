@@ -67,9 +67,10 @@
             this.btnPickQuestionRegion = new System.Windows.Forms.Button();
             this.textBoxQuestionRegion = new System.Windows.Forms.TextBox();
             this.labelQuestionRegion = new System.Windows.Forms.Label();
+            this.btnRemoveEndRegion = new System.Windows.Forms.Button();
             this.btnClearEndRegion = new System.Windows.Forms.Button();
             this.btnPickEndRegion = new System.Windows.Forms.Button();
-            this.textBoxEndRegion = new System.Windows.Forms.TextBox();
+            this.listBoxEndRegions = new System.Windows.Forms.ListBox();
             this.labelEndRegion = new System.Windows.Forms.Label();
             this.groupOcr = new System.Windows.Forms.GroupBox();
             this.btnBrowseUmi = new System.Windows.Forms.Button();
@@ -495,7 +496,7 @@
             // 
             // groupRegions
             // 
-            this.groupRegions.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.groupRegions.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.groupRegions.Controls.Add(this.btnClearOptionRegion);
             this.groupRegions.Controls.Add(this.btnPickOptionRegion);
@@ -505,15 +506,16 @@
             this.groupRegions.Controls.Add(this.btnPickQuestionRegion);
             this.groupRegions.Controls.Add(this.textBoxQuestionRegion);
             this.groupRegions.Controls.Add(this.labelQuestionRegion);
+            this.groupRegions.Controls.Add(this.btnRemoveEndRegion);
             this.groupRegions.Controls.Add(this.btnClearEndRegion);
             this.groupRegions.Controls.Add(this.btnPickEndRegion);
-            this.groupRegions.Controls.Add(this.textBoxEndRegion);
+            this.groupRegions.Controls.Add(this.listBoxEndRegions);
             this.groupRegions.Controls.Add(this.labelEndRegion);
             this.groupRegions.Location = new System.Drawing.Point(24, 381);
             this.groupRegions.Margin = new System.Windows.Forms.Padding(4);
             this.groupRegions.Name = "groupRegions";
             this.groupRegions.Padding = new System.Windows.Forms.Padding(4);
-            this.groupRegions.Size = new System.Drawing.Size(1462, 237);
+            this.groupRegions.Size = new System.Drawing.Size(1462, 330);
             this.groupRegions.TabIndex = 2;
             this.groupRegions.TabStop = false;
             this.groupRegions.Text = "屏幕区域（左上角 → 右下角）";
@@ -521,7 +523,7 @@
             // btnClearOptionRegion
             // 
             this.btnClearOptionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnClearOptionRegion.Location = new System.Drawing.Point(1282, 150);
+            this.btnClearOptionRegion.Location = new System.Drawing.Point(1282, 261);
             this.btnClearOptionRegion.Margin = new System.Windows.Forms.Padding(4);
             this.btnClearOptionRegion.Name = "btnClearOptionRegion";
             this.btnClearOptionRegion.Size = new System.Drawing.Size(144, 45);
@@ -533,7 +535,7 @@
             // btnPickOptionRegion
             // 
             this.btnPickOptionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnPickOptionRegion.Location = new System.Drawing.Point(1069, 150);
+            this.btnPickOptionRegion.Location = new System.Drawing.Point(1069, 261);
             this.btnPickOptionRegion.Margin = new System.Windows.Forms.Padding(4);
             this.btnPickOptionRegion.Name = "btnPickOptionRegion";
             this.btnPickOptionRegion.Size = new System.Drawing.Size(195, 45);
@@ -544,10 +546,10 @@
             // 
             // textBoxOptionRegion
             // 
-            this.textBoxOptionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxOptionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxOptionRegion.BackColor = System.Drawing.Color.White;
-            this.textBoxOptionRegion.Location = new System.Drawing.Point(198, 153);
+            this.textBoxOptionRegion.Location = new System.Drawing.Point(198, 264);
             this.textBoxOptionRegion.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxOptionRegion.Name = "textBoxOptionRegion";
             this.textBoxOptionRegion.ReadOnly = true;
@@ -558,7 +560,7 @@
             // labelOptionRegion
             // 
             this.labelOptionRegion.AutoSize = true;
-            this.labelOptionRegion.Location = new System.Drawing.Point(24, 158);
+            this.labelOptionRegion.Location = new System.Drawing.Point(24, 267);
             this.labelOptionRegion.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.labelOptionRegion.Name = "labelOptionRegion";
             this.labelOptionRegion.Size = new System.Drawing.Size(82, 24);
@@ -568,7 +570,7 @@
             // btnClearQuestionRegion
             // 
             this.btnClearQuestionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnClearQuestionRegion.Location = new System.Drawing.Point(1282, 93);
+            this.btnClearQuestionRegion.Location = new System.Drawing.Point(1282, 204);
             this.btnClearQuestionRegion.Margin = new System.Windows.Forms.Padding(4);
             this.btnClearQuestionRegion.Name = "btnClearQuestionRegion";
             this.btnClearQuestionRegion.Size = new System.Drawing.Size(144, 45);
@@ -580,7 +582,7 @@
             // btnPickQuestionRegion
             // 
             this.btnPickQuestionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnPickQuestionRegion.Location = new System.Drawing.Point(1069, 93);
+            this.btnPickQuestionRegion.Location = new System.Drawing.Point(1069, 204);
             this.btnPickQuestionRegion.Margin = new System.Windows.Forms.Padding(4);
             this.btnPickQuestionRegion.Name = "btnPickQuestionRegion";
             this.btnPickQuestionRegion.Size = new System.Drawing.Size(195, 45);
@@ -591,10 +593,10 @@
             // 
             // textBoxQuestionRegion
             // 
-            this.textBoxQuestionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxQuestionRegion.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxQuestionRegion.BackColor = System.Drawing.Color.White;
-            this.textBoxQuestionRegion.Location = new System.Drawing.Point(198, 96);
+            this.textBoxQuestionRegion.Location = new System.Drawing.Point(198, 207);
             this.textBoxQuestionRegion.Margin = new System.Windows.Forms.Padding(4);
             this.textBoxQuestionRegion.Name = "textBoxQuestionRegion";
             this.textBoxQuestionRegion.ReadOnly = true;
@@ -605,7 +607,7 @@
             // labelQuestionRegion
             // 
             this.labelQuestionRegion.AutoSize = true;
-            this.labelQuestionRegion.Location = new System.Drawing.Point(24, 100);
+            this.labelQuestionRegion.Location = new System.Drawing.Point(24, 210);
             this.labelQuestionRegion.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.labelQuestionRegion.Name = "labelQuestionRegion";
             this.labelQuestionRegion.Size = new System.Drawing.Size(118, 24);
@@ -620,7 +622,7 @@
             this.btnClearEndRegion.Name = "btnClearEndRegion";
             this.btnClearEndRegion.Size = new System.Drawing.Size(144, 45);
             this.btnClearEndRegion.TabIndex = 3;
-            this.btnClearEndRegion.Text = "清除";
+            this.btnClearEndRegion.Text = "清空";
             this.btnClearEndRegion.UseVisualStyleBackColor = true;
             this.btnClearEndRegion.Click += new System.EventHandler(this.BtnClearEndRegion_Click);
             // 
@@ -632,22 +634,34 @@
             this.btnPickEndRegion.Name = "btnPickEndRegion";
             this.btnPickEndRegion.Size = new System.Drawing.Size(195, 45);
             this.btnPickEndRegion.TabIndex = 2;
-            this.btnPickEndRegion.Text = "选择区域";
+            this.btnPickEndRegion.Text = "添加区域";
             this.btnPickEndRegion.UseVisualStyleBackColor = true;
             this.btnPickEndRegion.Click += new System.EventHandler(this.BtnPickEndRegion_Click);
             // 
-            // textBoxEndRegion
+            // btnRemoveEndRegion
             // 
-            this.textBoxEndRegion.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.btnRemoveEndRegion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnRemoveEndRegion.Location = new System.Drawing.Point(1282, 93);
+            this.btnRemoveEndRegion.Margin = new System.Windows.Forms.Padding(4);
+            this.btnRemoveEndRegion.Name = "btnRemoveEndRegion";
+            this.btnRemoveEndRegion.Size = new System.Drawing.Size(144, 45);
+            this.btnRemoveEndRegion.TabIndex = 12;
+            this.btnRemoveEndRegion.Text = "删除选中";
+            this.btnRemoveEndRegion.UseVisualStyleBackColor = true;
+            this.btnRemoveEndRegion.Click += new System.EventHandler(this.BtnRemoveEndRegion_Click);
+            // 
+            // listBoxEndRegions
+            // 
+            this.listBoxEndRegions.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.textBoxEndRegion.BackColor = System.Drawing.Color.White;
-            this.textBoxEndRegion.Location = new System.Drawing.Point(198, 39);
-            this.textBoxEndRegion.Margin = new System.Windows.Forms.Padding(4);
-            this.textBoxEndRegion.Name = "textBoxEndRegion";
-            this.textBoxEndRegion.ReadOnly = true;
-            this.textBoxEndRegion.Size = new System.Drawing.Size(848, 30);
-            this.textBoxEndRegion.TabIndex = 1;
-            this.textBoxEndRegion.TabStop = false;
+            this.listBoxEndRegions.BackColor = System.Drawing.Color.White;
+            this.listBoxEndRegions.HorizontalScrollbar = true;
+            this.listBoxEndRegions.IntegralHeight = false;
+            this.listBoxEndRegions.Location = new System.Drawing.Point(198, 36);
+            this.listBoxEndRegions.Margin = new System.Windows.Forms.Padding(4);
+            this.listBoxEndRegions.Name = "listBoxEndRegions";
+            this.listBoxEndRegions.Size = new System.Drawing.Size(848, 120);
+            this.listBoxEndRegions.TabIndex = 1;
             // 
             // labelEndRegion
             // 
@@ -661,7 +675,7 @@
             // 
             // groupOcr
             // 
-            this.groupOcr.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.groupOcr.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.groupOcr.Controls.Add(this.btnBrowseUmi);
             this.groupOcr.Controls.Add(this.textBoxUmiPath);
@@ -691,7 +705,7 @@
             // 
             // textBoxUmiPath
             // 
-            this.textBoxUmiPath.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxUmiPath.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxUmiPath.BackColor = System.Drawing.Color.White;
             this.textBoxUmiPath.Location = new System.Drawing.Point(150, 100);
@@ -736,7 +750,7 @@
             // 
             // groupBasic
             // 
-            this.groupBasic.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.groupBasic.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.groupBasic.Controls.Add(this.numericVideoCount);
             this.groupBasic.Controls.Add(this.labelVideoCount);
@@ -859,7 +873,7 @@
             // 
             // labelCoordinatesHint
             // 
-            this.labelCoordinatesHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.labelCoordinatesHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.labelCoordinatesHint.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(107)))), ((int)(((byte)(114)))), ((int)(((byte)(128)))));
             this.labelCoordinatesHint.Location = new System.Drawing.Point(24, 405);
@@ -872,7 +886,7 @@
             // 
             // groupPoints
             // 
-            this.groupPoints.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.groupPoints.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.groupPoints.Controls.Add(this.btnClearCloseVideoPoint);
             this.groupPoints.Controls.Add(this.btnPickCloseVideoPoint);
@@ -929,7 +943,7 @@
             // 
             // textBoxCloseVideoPoint
             // 
-            this.textBoxCloseVideoPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxCloseVideoPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxCloseVideoPoint.BackColor = System.Drawing.Color.White;
             this.textBoxCloseVideoPoint.Location = new System.Drawing.Point(231, 270);
@@ -976,7 +990,7 @@
             // 
             // textBoxNextVideoPoint
             // 
-            this.textBoxNextVideoPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxNextVideoPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxNextVideoPoint.BackColor = System.Drawing.Color.White;
             this.textBoxNextVideoPoint.Location = new System.Drawing.Point(231, 213);
@@ -1023,7 +1037,7 @@
             // 
             // textBoxCloseTipsPoint
             // 
-            this.textBoxCloseTipsPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxCloseTipsPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxCloseTipsPoint.BackColor = System.Drawing.Color.White;
             this.textBoxCloseTipsPoint.Location = new System.Drawing.Point(231, 156);
@@ -1070,7 +1084,7 @@
             // 
             // textBoxCloseQuestionPoint
             // 
-            this.textBoxCloseQuestionPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxCloseQuestionPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxCloseQuestionPoint.BackColor = System.Drawing.Color.White;
             this.textBoxCloseQuestionPoint.Location = new System.Drawing.Point(231, 99);
@@ -1117,7 +1131,7 @@
             // 
             // textBoxBlankPoint
             // 
-            this.textBoxBlankPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            this.textBoxBlankPoint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.textBoxBlankPoint.BackColor = System.Drawing.Color.White;
             this.textBoxBlankPoint.Location = new System.Drawing.Point(231, 42);
@@ -1352,8 +1366,9 @@
         private System.Windows.Forms.Button btnBrowseUmi;
         private System.Windows.Forms.GroupBox groupRegions;
         private System.Windows.Forms.Label labelEndRegion;
-        private System.Windows.Forms.TextBox textBoxEndRegion;
+        private System.Windows.Forms.ListBox listBoxEndRegions;
         private System.Windows.Forms.Button btnPickEndRegion;
+        private System.Windows.Forms.Button btnRemoveEndRegion;
         private System.Windows.Forms.Button btnClearEndRegion;
         private System.Windows.Forms.Label labelQuestionRegion;
         private System.Windows.Forms.TextBox textBoxQuestionRegion;

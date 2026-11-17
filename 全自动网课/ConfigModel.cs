@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 
 namespace 全自动网课
@@ -205,6 +206,7 @@ namespace 全自动网课
             Id = Guid.NewGuid();
             Name = string.Empty;
             UmiOcrPath = string.Empty;
+            EndTextRegions = new List<Rectangle>();
             VideoCount = 100;
             UpdatedAt = DateTime.Now;
         }
@@ -246,8 +248,9 @@ namespace 全自动网课
 
         /// <summary>
         /// 获取或设置视频结束语识别区域（屏幕坐标）。
+        /// 可以配置多个区域，识别结果统一与同一个结束语规则集合比较。
         /// </summary>
-        public Rectangle EndTextRegion { get; set; }
+        public List<Rectangle> EndTextRegions { get; set; }
 
         /// <summary>
         /// 获取或设置答题窗口区域（屏幕坐标）。
@@ -312,7 +315,12 @@ namespace 全自动网课
         /// </summary>
         public CourseConfig Clone()
         {
-            return (CourseConfig)MemberwiseClone();
+            CourseConfig copy = (CourseConfig)MemberwiseClone();
+            // 区域列表是可变的引用类型，必须复制，避免编辑副本时改到配置库中的原配置。
+            copy.EndTextRegions = EndTextRegions != null
+                ? new List<Rectangle>(EndTextRegions)
+                : new List<Rectangle>();
+            return copy;
         }
 
         /// <summary>

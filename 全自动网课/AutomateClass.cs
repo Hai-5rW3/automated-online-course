@@ -57,13 +57,13 @@ namespace 全自动网课
         public bool RunTaskTimer { get => runTaskTimer; }
 
         /// <summary>
-        /// 视频结束语OCR区域，左上、右下角点
+        /// 视频结束语OCR区域（可配置多个），每个区域左上、右下角点
         /// </summary>
-        private Point[] pointOCR_IsNext;
+        private Point[][] pointOCR_IsNexts;
         /// <summary>
-        /// 视频结束语OCR区域
+        /// 视频结束语OCR区域（可配置多个）
         /// </summary>
-        private Rectangle rectangleOCR_IsNext;
+        private Rectangle[] rectangleOCR_IsNexts;
         /// <summary>
         /// 答题窗口区域，左上、右下角点
         /// </summary>
@@ -135,6 +135,7 @@ namespace 全自动网课
                 "温情唯美理性",
                 "智慧树网wwwzhihuishucom熊孩子出品温情唯美理性",
                 "能孩子工作室温情唯美理性到知到APP缘于学分课一路永相随",
+                "缘于学分课一路永相随",
 
                 "智慧树网wwshhuidhseoen弥子法温情唯美理性",
                 "智慧树网wwwzhhunhucon孩子比温情唯美理性",
@@ -151,7 +152,7 @@ namespace 全自动网课
         };
         private static char[] nullChars = new char[] { ' ', '\t', ',', '，', '。', '、', '\r', '\n', '·', '丨', '|', '「', '.' };
 
-        public bool SetData(string processFilePath, Rectangle rectangleOCR_IsNext, Rectangle rectangleOCR_Question, Rectangle rectangleOption, Point pointNextVideo, Point pointExitQuestion, Point pointQuestionNull, Point pointExitTips, Point pointExitVideo, int nextVideoTextsIndex, int videoCount)
+        public bool SetData(string processFilePath, Rectangle[] rectangleOCR_IsNexts, Rectangle rectangleOCR_Question, Rectangle rectangleOption, Point pointNextVideo, Point pointExitQuestion, Point pointQuestionNull, Point pointExitTips, Point pointExitVideo, int nextVideoTextsIndex, int videoCount)
         {
             if (nextVideoTextsIndex < 0 || nextVideoTextsIndex >= nextTextss.Length)
             {
@@ -159,10 +160,20 @@ namespace 全自动网课
                 return false;
             }
 
+            if (rectangleOCR_IsNexts == null || rectangleOCR_IsNexts.Length == 0)
+            {
+                logger.Error("未配置视频结束语识别区域。");
+                return false;
+            }
+
             if (!runTaskTimer)
             {
-                this.pointOCR_IsNext = GetPoints(rectangleOCR_IsNext);
-                this.rectangleOCR_IsNext = rectangleOCR_IsNext;
+                this.rectangleOCR_IsNexts = (Rectangle[])rectangleOCR_IsNexts.Clone();
+                this.pointOCR_IsNexts = new Point[this.rectangleOCR_IsNexts.Length][];
+                for (int i = 0; i < this.rectangleOCR_IsNexts.Length; i++)
+                {
+                    this.pointOCR_IsNexts[i] = GetPoints(this.rectangleOCR_IsNexts[i]);
+                }
                 this.pointOCR_Question = GetPoints(rectangleOCR_Question);
                 this.rectangleOCR_Question = rectangleOCR_Question;
                 this.pointNextVideo = pointNextVideo;
@@ -545,51 +556,55 @@ namespace 全自动网课
                     else
                     {
                         #region 判断是否为视频结尾并尝试跳转
-                        string text;
-                        if (processFilePath is null)
+                        // 可以配置多个结束语区域，所有区域的识别结果都与同一个 nextVideoTexts 比较。
+                        // Umi-OCR 不支持并发，因此多个区域必须逐个识别，不能同时启动多个识别进程。
+                        for (int regionIndex = 0; regionIndex < rectangleOCR_IsNexts.Length; regionIndex++)
                         {
-                            text = OcrScreen(rectangleOCR_IsNext).Text;
-                            logger.Info($"WinOCR成功，结果为：{text.Replace('\r', ' ').Replace('\n', ' ')}");
-                        }
-                        else
-                        {
-                            text = GetText(pointOCR_IsNext[0], pointOCR_IsNext[1]);
-                            logger.Info($"UmiOCR成功，结果为：{text.Replace('\r', ' ').Replace('\n', ' ')}");
-                        }
-                        StringBuilder sb = new StringBuilder(text.Length);
-                        foreach (char c in text)
-                        {
-                            if (!nullChars.Contains(c))
+                            Rectangle region = rectangleOCR_IsNexts[regionIndex];
+                            if (region.Width <= 0 || region.Height <= 0)
                             {
-                                sb.Append(c);
+                                continue;
                             }
-                        }
 
-                        for (int i = 0; i < nextVideoTexts.Length; i++)
-                        {
-                            if (ByCharCount(sb.ToString(), nextVideoTexts[i]) > 0.8)
+                            string text;
+                            if (processFilePath is null)
                             {
-                                //end
-                                if (remainingVideoCount - 1 >= 0)
-                                {
-                                    remainingVideoCount--;
-                                }
-                                else
-                                {
-                                    logger.Info("视频任务已完成");
-                                    InputSimulator.SetMousePosition(pointExitVideo);
-                                    InputSimulator.SimulateLeftClick();
-                                    return;
-                                }
-
-                                logger.Info("判断视频已结束");
-                                InputSimulator.SetMousePosition(pointNextVideo);
-                                InputSimulator.SimulateLeftClick();
-                                Thread.Sleep(2000);
-                                InputSimulator.SetMousePosition(pointExitQuestion);
-                                InputSimulator.SimulateLeftClick();
-                                break;
+                                OcrResult ocrResult = OcrScreen(region);
+                                text = ocrResult != null ? ocrResult.Text : string.Empty;
+                                text = text ?? string.Empty;
+                                logger.Info($"WinOCR（结束语区域 {regionIndex + 1}）成功，结果为：{text.Replace('\r', ' ').Replace('\n', ' ')}");
                             }
+                            else
+                            {
+                                text = GetText(pointOCR_IsNexts[regionIndex][0], pointOCR_IsNexts[regionIndex][1]) ?? string.Empty;
+                                logger.Info($"UmiOCR（结束语区域 {regionIndex + 1}）成功，结果为：{text.Replace('\r', ' ').Replace('\n', ' ')}");
+                            }
+
+                            if (!IsVideoEndText(text))
+                            {
+                                continue;
+                            }
+
+                            //end
+                            if (remainingVideoCount - 1 >= 0)
+                            {
+                                remainingVideoCount--;
+                            }
+                            else
+                            {
+                                logger.Info("视频任务已完成");
+                                InputSimulator.SetMousePosition(pointExitVideo);
+                                InputSimulator.SimulateLeftClick();
+                                return;
+                            }
+
+                            logger.Info("判断视频已结束");
+                            InputSimulator.SetMousePosition(pointNextVideo);
+                            InputSimulator.SimulateLeftClick();
+                            Thread.Sleep(2000);
+                            InputSimulator.SetMousePosition(pointExitQuestion);
+                            InputSimulator.SimulateLeftClick();
+                            break;
                         }
                         #endregion
                     }
@@ -809,6 +824,37 @@ namespace 全自动网课
             }
 
             return 2.0 * common / (s1.Length + s2.Length);
+        }
+        /// <summary>
+        /// 判断一段 OCR 文本是否命中视频结束语规则。
+        /// 多个结束语区域共用同一个 <see cref="nextVideoTexts"/>，任一区域命中即视为视频结束。
+        /// </summary>
+        private bool IsVideoEndText(string text)
+        {
+            if (string.IsNullOrEmpty(text) || nextVideoTexts == null)
+            {
+                return false;
+            }
+
+            StringBuilder sb = new StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                if (!nullChars.Contains(c))
+                {
+                    sb.Append(c);
+                }
+            }
+
+            string cleaned = sb.ToString();
+            for (int i = 0; i < nextVideoTexts.Length; i++)
+            {
+                if (ByCharCount(cleaned, nextVideoTexts[i]) > 0.8)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
         private Point[] GetPoints(Rectangle rectangle)
         {
