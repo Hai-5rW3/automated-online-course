@@ -11,178 +11,94 @@ using System.Threading.Tasks;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
+using Windows.UI.Text;
+using Windows.UI.Xaml.Media.Animation;
 using 全自动网课核心;
+using static System.Net.Mime.MediaTypeNames;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;
 
 namespace 全自动网课
 {
+    /// <summary>
+    /// 全自动网课
+    /// </summary>
     public class AutomateClass
     {
-        public AutomateClass(Logger logger)
+        /// <summary>
+        /// 初始化 <see cref="AutomateClass"/> 的新实例
+        /// </summary>
+        /// <param name="logger">日志</param>
+        /// <param name="automateClassConfig">全自动网课配置信息</param>
+        /// <exception cref="ArgumentNullException"></exception>
+        public AutomateClass(Logger logger, AutomateClassConfig automateClassConfig)
         {
+            if (logger is null)
+                throw new ArgumentNullException(nameof(logger));
+            if (automateClassConfig is null)
+                throw new ArgumentNullException(nameof(automateClassConfig));
+
             this.logger = logger;
+            this.config = automateClassConfig;
+            switch (automateClassConfig.OcrConfig.OcrType)
+            {
+                case OcrType.UmiOcr:
+                    ocrScreen = UmiOcrScreen.GetUmiOcrScreen(logger, automateClassConfig.OcrConfig.UmiHttpPort.Value, automateClassConfig.OcrConfig.UmiOcrProgramFilePath);
+                    break;
+                case OcrType.WinOcr:
+                    ocrScreen = WinOcrScreen.GetWinOcrScreen(logger);
+                    break;
+                default:
+                    throw new Exception();
+            }
+            getOptionFunctionConfig = automateClassConfig.GetOptionFunctionConfig;
+            ocrConfig = automateClassConfig.OcrConfig;
+            isVideoEndFunctionConfig = automateClassConfig.IsVideoEndFunctionConfig;
             runTaskTimer = false;
-
-            if (ocrEngine is null)
-            {
-                // 优先使用简体中文
-                try
-                {
-                    Language lang = new Language("zh-Hans-CN");
-                    if (OcrEngine.IsLanguageSupported(lang))
-                    {
-                        ocrEngine = OcrEngine.TryCreateFromLanguage(lang);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    logger.Error("Windows OCR API 初始化错误", ex);
-                }
-            }
-            // 如果中文不可用，使用用户配置语言
-            if (ocrEngine is null)
-            {
-                ocrEngine = OcrEngine.TryCreateFromUserProfileLanguages();
-            }
-            if (ocrEngine is null)
-            {
-                string available = string.Join(", ", OcrEngine.AvailableRecognizerLanguages.Select(l => l.LanguageTag));
-
-                logger.Error(
-                    "没有可用的 OCR 语言包。\n" +
-                    "已安装的 OCR 语言：" + available + "\n\n" +
-                    "请在 Windows 设置 -> 时间和语言 -> 语言和区域 中安装语言及“光学字符识别”功能。");
-            }
-            logger.Info($"当前 Windows OCR 语言包为 {ocrEngine?.RecognizerLanguage.DisplayName ?? "无"}");
+            remainingVideoCount = automateClassConfig.RemainingVideoCount;
         }
 
+        /// <summary>
+        /// 检查线程是否可继续运行（非线程运行状态）
+        /// </summary>
         public bool RunTaskTimer { get => runTaskTimer; }
-
-        /// <summary>
-        /// 视频结束语OCR区域，左上、右下角点
-        /// </summary>
-        private Point[] pointOCR_IsNext;
-        /// <summary>
-        /// 视频结束语OCR区域
-        /// </summary>
-        private Rectangle rectangleOCR_IsNext;
-        /// <summary>
-        /// 答题窗口区域，左上、右下角点
-        /// </summary>
-        private Point[] pointOCR_Question;
-        /// <summary>
-        /// 答题窗口区域
-        /// </summary>
-        private Rectangle rectangleOCR_Question;
-        /// <summary>
-        /// 下一视频按钮
-        /// </summary>
-        private Point pointNextVideo;
-        /// <summary>
-        /// 关闭答题窗口按钮
-        /// </summary>
-        private Point pointExitQuestion;
-        /// <summary>
-        /// 答题窗口空白区域
-        /// </summary>
-        private Point pointQuestionNull;
-        /// <summary>
-        /// 关闭提示窗口按钮
-        /// </summary>
-        private Point pointExitTips;
-        /// <summary>
-        /// 关闭视频按钮
-        /// </summary>
-        private Point pointExitVideo;
-        /// <summary>
-        /// 选项所在区域，左上、右下角点
-        /// </summary>
-        private Point[] pointOptions;
-        /// <summary>
-        /// 选项所在区域
-        /// </summary>
-        private Rectangle rectangleOption;
-        /// <summary>
-        /// 结束语
-        /// </summary>
-        private string[] nextVideoTexts;
-        /// <summary>
-        /// 剩余要观看的视频数量
-        /// </summary>
-        private int remainingVideoCount;
-        private Logger logger;
-        private OcrEngine ocrEngine;
-        private Thread taskTimer;
-        private bool runTaskTimer;
-        private IntPtr targetWindow = IntPtr.Zero;
-        public string processFilePath = null;
 
         /// <summary>
         /// 按键/鼠标注入或目标窗口激活失败时触发，参数为可展示给用户的错误信息。
         /// </summary>
         public event Action<string> InputError;
 
+        private Logger logger;
+        private AutomateClassConfig config;
+        private IOcrScreen ocrScreen;
+        /// <summary>
+        /// 获取选项位置所需配置信息
+        /// </summary>
+        private GetOptionFunctionConfig getOptionFunctionConfig;
+        /// <summary>
+        /// OCR服务配置信息
+        /// </summary>
+        private OcrConfig ocrConfig;
+        /// <summary>
+        /// 判断是否为视频结尾所需配置信息
+        /// </summary>
+        private IsVideoEndFunctionConfig isVideoEndFunctionConfig;
+
+        private Thread taskTimer;
+        private bool runTaskTimer;
+        private int remainingVideoCount;
+        private IntPtr targetWindow = IntPtr.Zero;
+
+        private const long playVideoTimeMax = 1 * 60 * 60 * 1000L;
         private const string ABCD = "ABCD";
-        private static string[][] nextTextss = new string[][]
-        {
-            new string[]
-            {
-                "本视频中部分所用图片视频等资料来自网络仅做教学使用",
+        private const string nullCharsString = " \t,，.。、\r\n·丨|「";
+        private static HashSet<char> nullChars = new HashSet<char>(nullCharsString);
+        private static List<WindowType> WindowTypeList = (new List<WindowType>() { WindowType.Question, WindowType.Tips, WindowType.Null }).OrderBy(t => t).ToList();
+        private static List<GetOptionFunctionType> getOptionFunctionTypeList = (new List<GetOptionFunctionType>() { GetOptionFunctionType.CursorType, GetOptionFunctionType.Ocr }).OrderBy(t => t).ToList();
+        private static List<IsVideoEndFunctionType> isVideoEndFunctionTypeList = (new List<IsVideoEndFunctionType>() { IsVideoEndFunctionType.VideoTime, IsVideoEndFunctionType.VideoEndText, IsVideoEndFunctionType.Timeout }).OrderBy(t => t).ToList();
 
-                "朩砚频巾所用图片砚频等资来自网1又1字",
-                "朩砚频巾部所用图片砚频等资来自网纟吕仅字用",
-            },
-            new string[]
-            {
-                "温情唯美理性",
-                "智慧树网wwwzhihuishucom熊孩子出品温情唯美理性",
-                "能孩子工作室温情唯美理性到知到APP缘于学分课一路永相随",
-
-                "智慧树网wwshhuidhseoen弥子法温情唯美理性",
-                "智慧树网wwwzhhunhucon孩子比温情唯美理性",
-                "能孩子2作室温情唯美理性到HP知到APP缘于学分课一路水相随",
-                "能孩子2作室温情唯美理性大到知到APP缘于学分课一路永相随",
-            },
-            new string[]
-            {
-                "EASTCHINAUNIVERSITYOFTECHNOLOGY",
-                "东华理工大学EASTCHINAUNIVERSITYOFTECHNOLOGY1956敦本务实崇义奉公东华理工大学EASTCHINAUNIVERSITYOFTECHNOLOGY",
-
-                "羊理工大学夷XOOONHSSEASTavERSmo9洋求尖东华理工大学EASTCHINAUNIVERSITYOFTECHNOLOGY",
-            },
-        };
-        private static char[] nullChars = new char[] { ' ', '\t', ',', '，', '。', '、', '\r', '\n', '·', '丨', '|', '「', '.' };
-
-        public bool SetData(string processFilePath, Rectangle rectangleOCR_IsNext, Rectangle rectangleOCR_Question, Rectangle rectangleOption, Point pointNextVideo, Point pointExitQuestion, Point pointQuestionNull, Point pointExitTips, Point pointExitVideo, int nextVideoTextsIndex, int videoCount)
-        {
-            if (nextVideoTextsIndex < 0 || nextVideoTextsIndex >= nextTextss.Length)
-            {
-                logger.Error($"课程类型编号 {nextVideoTextsIndex} 无效，无法载入结束语规则。");
-                return false;
-            }
-
-            if (!runTaskTimer)
-            {
-                this.pointOCR_IsNext = GetPoints(rectangleOCR_IsNext);
-                this.rectangleOCR_IsNext = rectangleOCR_IsNext;
-                this.pointOCR_Question = GetPoints(rectangleOCR_Question);
-                this.rectangleOCR_Question = rectangleOCR_Question;
-                this.pointNextVideo = pointNextVideo;
-                this.pointExitQuestion = pointExitQuestion;
-                this.pointQuestionNull = pointQuestionNull;
-                this.pointExitTips = pointExitTips;
-                this.pointExitVideo = pointExitVideo;
-                this.pointOptions = GetPoints(rectangleOption);
-                this.rectangleOption = rectangleOption;
-                this.nextVideoTexts = nextTextss[nextVideoTextsIndex];
-                this.remainingVideoCount = videoCount;
-                this.processFilePath = processFilePath;
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
+        /// <summary>
+        /// 运行检查线程
+        /// </summary>
         public void Run()
         {
             if (!runTaskTimer)
@@ -200,6 +116,9 @@ namespace 全自动网课
                 taskTimer.Start();
             }
         }
+        /// <summary>
+        /// 结束检查线程（该线程会在一次循环完成后结束）
+        /// </summary>
         public void Stop()
         {
             if (runTaskTimer)
@@ -207,150 +126,18 @@ namespace 全自动网课
                 runTaskTimer = false;
             }
         }
-        /// <summary>
-        /// 截取屏幕并 OCR
-        /// </summary>
-        public OcrResult OcrScreen(Rectangle rect)
-        {
-            return Task.Run(() => OcrScreenAsync(rect)).GetAwaiter().GetResult();
-        }
-        public string GetText(int x, int y, int l, int h, int milliseconds = 3000)
-        {
-            ProcessStartInfo processStartInfo = new ProcessStartInfo()
-            {
-                FileName = processFilePath,
-                Arguments = $"--screenshot --clip screen=0 rect={x},{y},{l},{h}",
-                UseShellExecute = false,
-                CreateNoWindow = false,
-            };
-            bool error;
-            using (Process process = Process.Start(processStartInfo))
-            {
-                error = !process.WaitForExit(milliseconds);
-            }
-            if (error)
-                throw new Exception("OCR程序未能退出");
-            return ClipboardHelper.GetClipboardPlainText();
-        }
-        public string GetText(Point point1, Point point2, int milliseconds = 3000)
-        {
-            return GetText(point1.X, point1.Y, point2.X - point1.X, point2.Y - point1.Y);
-        }
-
-        private void RaiseInputError(string message)
-        {
-            Action<string> handler = InputError;
-            if (handler == null)
-            {
-                return;
-            }
-
-            try
-            {
-                handler(message);
-            }
-            catch (Exception ex)
-            {
-                logger.Error("通知输入错误失败", ex);
-            }
-        }
 
         /// <summary>
-        /// 确保浏览器目标窗口存在并处于前台。若当前前台不是目标窗口，会尝试激活它。
+        /// 检查线程
         /// </summary>
-        private void EnsureTargetForeground()
-        {
-            if (targetWindow != IntPtr.Zero && !InputSimulator.IsWindowHandleValid(targetWindow))
-            {
-                logger.Warn("目标窗口已关闭，重新查找浏览器窗口。");
-                targetWindow = IntPtr.Zero;
-            }
-
-            if (targetWindow == IntPtr.Zero)
-            {
-                targetWindow = InputSimulator.FindLikelyTargetWindow();
-
-                if (targetWindow == IntPtr.Zero)
-                {
-                    IntPtr foreground = InputSimulator.GetForegroundWindowHandle();
-                    if (InputSimulator.IsUsableWindow(foreground))
-                    {
-                        targetWindow = foreground;
-                        logger.Warn("未检测到浏览器窗口，回退到当前前台窗口：" + InputSimulator.DescribeWindow(targetWindow));
-                    }
-                }
-
-                if (targetWindow == IntPtr.Zero)
-                {
-                    throw new InputSimulationException(
-                        "未找到可操作的浏览器窗口。请先打开课程页面（Edge/Chrome 等），保持窗口可见后重试。");
-                }
-
-                logger.Info("目标窗口：" + InputSimulator.DescribeWindow(targetWindow));
-            }
-
-            if (!InputSimulator.IsForegroundWindow(targetWindow))
-            {
-                string error;
-                if (!InputSimulator.TryActivateWindow(targetWindow, out error))
-                {
-                    throw new InputSimulationException("无法把浏览器窗口切换到前台：" + error);
-                }
-
-                Thread.Sleep(150);
-            }
-        }
-
-        /// <summary>
-        /// 向当前前台浏览器发送 Ctrl+A、Ctrl+C，并通过剪贴板序列号确认复制确实生效。
-        /// </summary>
-        private string CopySelectedText(string stage)
-        {
-            EnsureTargetForeground();
-
-            uint sequence = ClipboardHelper.GetSequenceNumber();
-
-            try
-            {
-                InputSimulator.SimulateCtrlKey('A');
-                InputSimulator.SimulateCtrlKey('C');
-            }
-            catch (InputSimulationException ex)
-            {
-                throw new InputSimulationException(
-                    string.Format("Ctrl+A/C 发送失败（{0}）：{1}", stage, ex.Message),
-                    ex);
-            }
-
-            if (!ClipboardHelper.WaitForSequenceChange(sequence, 1000))
-            {
-                throw new InputSimulationException(
-                    string.Format(
-                        "Ctrl+A/C 未生效（{0}）。目标窗口：{1}；当前前台窗口：{2}。" +
-                        "请确认浏览器窗口在前台、课程页面已获得焦点，并且程序与浏览器权限级别一致。",
-                        stage,
-                        InputSimulator.DescribeWindow(targetWindow),
-                        InputSimulator.DescribeForegroundWindow()));
-            }
-
-            logger.Info("复制（" + stage + "）");
-
-            try
-            {
-                return ClipboardHelper.GetClipboardPlainText();
-            }
-            catch (Exception ex)
-            {
-                throw new InputSimulationException("读取剪贴板失败：" + ex.Message, ex);
-            }
-        }
-
         private void TaskTimer()
         {
             Thread.Sleep(100);
-            int intervalMax = 12_000;
-            int intervalMin = 100;
+            const int intervalMax = 12_000;
+            const int intervalMin = 100;
             Stopwatch stopwatch = new Stopwatch();
+            Stopwatch stopwatchPlayVideo = new Stopwatch();
+            stopwatchPlayVideo.Start();
 
             while (runTaskTimer)
             {
@@ -358,238 +145,91 @@ namespace 全自动网课
                 {
                     stopwatch.Restart();
 
-                    string text1 = CopySelectedText("读取题目");
-                    File.WriteAllText("复制.txt", text1, Encoding.UTF8);
-                    string[] lines1 = text1.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                    bool isQuestion = false;
-                    bool isDuoxuan = false;
-                    bool isStop = false;
-                    int startIndex = -1;
-                    int endIndex = -1;
+                    logger.Info($"视频播放进度计时器：{stopwatchPlayVideo.Elapsed}");
+                    string text;
+                    string[] lines;
+                    CopySelectedText("读取题目", out text, out lines);
+                    bool isQuestion, isDuoxuan, isAnswer, isComplete = false;
+                    int startIndex, endIndex;
+                    GetQuestion(text, lines, out isQuestion, out isDuoxuan, out isAnswer, out startIndex, out endIndex);
 
-                    #region 查找并初步分析题目
-                    for (int i = 0; i < lines1.Length; i++)
+                    if (isQuestion && !isAnswer)
                     {
-                        if (lines1[i].Contains("【单选题】") || lines1[i].Contains("【判断题】"))
-                        {
-                            isQuestion = true;
-                            startIndex = i;
-                            logger.Info("发现单选");
-                        }
-                        if (lines1[i].Contains("【多选题】"))
-                        {
-                            isQuestion = true;
-                            isDuoxuan = true;
-                            startIndex = i;
-                            logger.Info("发现多选");
-                        }
-                        if (lines1[i].StartsWith("正确答案"))
-                        {
-                            isStop = true;
-                            logger.Warn("发现已完成的题目");
-                        }
-                        if (lines1[i].Contains("关闭"))
-                        {
-                            endIndex = i;
-                            break;
-                        }
-                    }
-                    #endregion
+                        HashSet<char> allOptions = GetOptionSet(lines, startIndex, endIndex);
 
-                    if (isQuestion && !isStop)
-                    {
-                        #region 统计选项数量
-                        HashSet<char> allOptions = new HashSet<char>(4);
-                        for (int i = startIndex; i <= endIndex; i++)
+                        if (config.GetOptionFunctionConfig.GetOptionFunctionType == GetOptionFunctionType.All)
                         {
-                            for (int j = 0; j < lines1[i].Length; j++)
+                            foreach (GetOptionFunctionType getOptionFunctionType in getOptionFunctionTypeList)
                             {
-                                if ('A' <= lines1[i][j] && lines1[i][j] <= 'D')
-                                {
-                                    allOptions.Add(lines1[i][j]);
-                                }
-                            }
-                        }
-                        int count = allOptions.Count;
-                        logger.Info($"选项数量：{count}");
-                        #endregion
 
-                        bool isComplete = false;
-
-                        for (int planIndex = 0; planIndex < 2 && (!isComplete); planIndex++)
-                        {
-                            Point[][] pointss = GetPointss(planIndex, count, allOptions);
-                            if (pointss is null)
-                            {
-                                logger.Warn("查询选项位置失败");
-                                continue;
-                            }
-
-                            for (int pointIndex = 0; pointIndex < pointss.Length; pointIndex++)
-                            {
-                                foreach (char c in allOptions)
+                                isComplete = SolveQuestion(allOptions, isDuoxuan, getOptionFunctionType);
+                                if (isComplete)
                                 {
-                                    logger.Info($"选项{c}的位置是 ({pointss[pointIndex][c - 'A'].X},{pointss[pointIndex][c - 'A'].Y})");
-                                }
-                                #region 输入默认选项
-                                if (isDuoxuan)
-                                {
-                                    for (int i = 0; i < pointss[pointIndex].Length; i++)
-                                    {
-                                        InputSimulator.SetMousePosition(pointss[pointIndex][i]);
-                                        InputSimulator.SimulateLeftClick();
-                                        Thread.Sleep(800);
-                                    }
-                                    logger.Info("输入默认选项（全选）");
-                                }
-                                else
-                                {
-                                    InputSimulator.SetMousePosition(pointss[pointIndex][0]);
-                                    InputSimulator.SimulateLeftClick();
-                                    Thread.Sleep(800);
-                                    logger.Info("输入默认选项（A选项）");
-                                }
-                                #endregion
-
-                                #region 搜索答案
-                                string text2 = CopySelectedText("搜索答案");
-                                string[] lines2 = text2.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                                HashSet<char> answer = new HashSet<char>(4);
-                                foreach (string line in lines2)
-                                {
-                                    if (line.StartsWith("正确答案："))
-                                    {
-                                        foreach (char c in line)
-                                        {
-                                            if ('A' <= c && c <= 'D')
-                                            {
-                                                answer.Add(c);
-                                                logger.Info($"找到答案 {c}");
-                                            }
-                                        }
-                                        break;
-                                    }
-                                }
-                                #endregion
-
-                                #region 输入正确答案
-                                if (isDuoxuan)
-                                {
-                                    foreach (char c in allOptions)
-                                    {
-                                        if (!answer.Contains(c))
-                                        {
-                                            InputSimulator.SetMousePosition(pointss[pointIndex][c - 'A']);
-                                            InputSimulator.SimulateLeftClick();
-                                            Thread.Sleep(800);
-                                        }
-                                    }
-                                }
-                                else
-                                {
-                                    foreach (char c in answer)
-                                    {
-                                        InputSimulator.SetMousePosition(pointss[pointIndex][c - 'A']);
-                                        InputSimulator.SimulateLeftClick();
-                                        Thread.Sleep(800);
-                                    }
-                                }
-                                #endregion
-
-                                #region 关闭弹窗并播放视频
-                                InputSimulator.SetMousePosition(pointExitQuestion);
-                                InputSimulator.SimulateLeftClick();
-                                Thread.Sleep(1000);
-                                InputSimulator.SimulateLeftClick();
-                                #endregion
-
-                                #region 检查并关闭提示窗口
-                                string text3 = CopySelectedText("检查提示窗口");
-                                if (text3.Contains("未做答的弹题不能关闭"))
-                                {
-                                    logger.Info("发现提示窗口，题目未完成");
-                                    //isTips = true;
-
-                                    InputSimulator.SetMousePosition(pointExitTips);
-                                    InputSimulator.SimulateLeftClick();
-                                    Thread.Sleep(800);
-                                }
-                                else
-                                {
-                                    isComplete = true;
                                     break;
                                 }
-                                #endregion
                             }
-
+                        }
+                        else
+                        {
+                            isComplete = SolveQuestion(allOptions, isDuoxuan, getOptionFunctionConfig.GetOptionFunctionType);
                         }
                     }
-                    else if (isStop)
+                    else if (isAnswer)
                     {
-                        #region 关闭弹窗并播放视频
-                        InputSimulator.SetMousePosition(pointExitQuestion);
-                        InputSimulator.SimulateLeftClick();
-                        Thread.Sleep(2000);
-                        InputSimulator.SimulateLeftClick();
-                        #endregion
+                        ExitQuestionAndPlayVideo();
 
-                        #region 检查并关闭提示窗口
-                        string text3 = CopySelectedText("检查提示窗口");
-                        if (text3.Contains("未做答的弹题不能关闭"))
+                        CopySelectedText("检查提示窗口", out text, out lines);
+                        WindowType windowType = GetWindowType(text, lines);
+                        if (windowType == WindowType.Tips)
                         {
-                            InputSimulator.SetMousePosition(pointExitTips);
-                            InputSimulator.SimulateLeftClick();
-                            Thread.Sleep(800);
+                            SimulateLeftClick(config.Point_ExitTips);
                         }
-                        #endregion
                     }
                     else
                     {
                         #region 判断是否为视频结尾并尝试跳转
-                        string text;
-                        if (processFilePath is null)
+                        bool isVideoEnd;
+                        if (isVideoEndFunctionConfig.IsVideoEndFunctionType == IsVideoEndFunctionType.All)
                         {
-                            text = OcrScreen(rectangleOCR_IsNext).Text;
-                            logger.Info($"WinOCR成功，结果为：{text.Replace('\r', ' ').Replace('\n', ' ')}");
+                            isVideoEnd = false;
+                            foreach (IsVideoEndFunctionType type in isVideoEndFunctionTypeList)
+                            {
+                                if (IsVideoEnd(type, stopwatchPlayVideo.ElapsedMilliseconds))
+                                {
+                                    isVideoEnd = true;
+                                    break;
+                                }
+                            }
                         }
                         else
                         {
-                            text = GetText(pointOCR_IsNext[0], pointOCR_IsNext[1]);
-                            logger.Info($"UmiOCR成功，结果为：{text.Replace('\r', ' ').Replace('\n', ' ')}");
+                            isVideoEnd = IsVideoEnd(isVideoEndFunctionConfig.IsVideoEndFunctionType, stopwatchPlayVideo.ElapsedMilliseconds);
                         }
-                        StringBuilder sb = new StringBuilder(text.Length);
-                        foreach (char c in text)
+
+                        if (!isVideoEnd && stopwatchPlayVideo.ElapsedMilliseconds > playVideoTimeMax)
                         {
-                            if (!nullChars.Contains(c))
+                            logger.Warn("视频播放超时，强制跳转至下一个视频");
+                            isVideoEnd = true;
+                        }
+
+                        if (isVideoEnd)
+                        {
+                            logger.Info("视频已结束");
+                            if (remainingVideoCount >= 1)
                             {
-                                sb.Append(c);
+                                remainingVideoCount--;
+                                logger.Info("播放下一个视频");
+                                SimulateLeftClick(config.Point_NextVideo, 2000);
+                                SimulateLeftClick(config.Point_ExitQuestion, 100);
+                                stopwatchPlayVideo.Restart();
                             }
-                        }
-
-                        for (int i = 0; i < nextVideoTexts.Length; i++)
-                        {
-                            if (ByCharCount(sb.ToString(), nextVideoTexts[i]) > 0.8)
+                            else
                             {
-                                //end
-                                if (remainingVideoCount - 1 >= 0)
-                                {
-                                    remainingVideoCount--;
-                                }
-                                else
-                                {
-                                    logger.Info("视频任务已完成");
-                                    InputSimulator.SetMousePosition(pointExitVideo);
-                                    InputSimulator.SimulateLeftClick();
-                                    return;
-                                }
-
-                                logger.Info("判断视频已结束");
-                                InputSimulator.SetMousePosition(pointNextVideo);
+                                logger.Info("视频任务已完成");
+                                InputSimulator.SetMousePosition(config.Point_ExitVideo);
                                 InputSimulator.SimulateLeftClick();
-                                Thread.Sleep(2000);
-                                InputSimulator.SetMousePosition(pointExitQuestion);
-                                InputSimulator.SimulateLeftClick();
-                                break;
+                                logger.Info("监视器正常退出");
+                                return;
                             }
                         }
                         #endregion
@@ -597,7 +237,7 @@ namespace 全自动网课
 
                     stopwatch.Stop();
                     logger.Info($"事件处理耗时：{stopwatch.Elapsed}");
-                    int intervalNow = intervalMax - Convert.ToInt32(stopwatch.Elapsed.TotalMilliseconds);
+                    int intervalNow = intervalMax - Convert.ToInt32(stopwatch.ElapsedMilliseconds);
                     if (intervalNow < intervalMin)
                     {
                         Thread.Sleep(intervalMin);
@@ -621,34 +261,35 @@ namespace 全自动网课
             }
             logger.Info("监视器正常退出");
         }
-        private Point[][] GetPointss(int planIndex, int count, HashSet<char> allOptions)
+        /// <summary>
+        /// 获取选项位置
+        /// </summary>
+        private Point[][] GetOptionPointss(HashSet<char> allOptions, GetOptionFunctionType type)
         {
-            if (planIndex == 1)
+            int count = allOptions.Count;
+            if (type == GetOptionFunctionType.Ocr)
             {
                 logger.Info("尝试使用OCR获取选项位置");
 
                 #region 对题目窗口截图并执行OCR
-                InputSimulator.SetMousePosition(pointQuestionNull);
+                InputSimulator.SetMousePosition(getOptionFunctionConfig.Point_QuestionNull.Value);
                 InputSimulator.SimulateLeftClick();
                 Thread.Sleep(300);
-                OcrResult ocrResult = OcrScreen(rectangleOCR_Question);
-                logger.Info($"WinOCR成功，结果为：{ocrResult.Text.Replace('\r', ' ').Replace('\n', ' ')}");
-                Dictionary<char, List<OcrWord>> optionAndOcrWords = new Dictionary<char, List<OcrWord>>(count);
-                foreach (OcrLine ocrLine in ocrResult.Lines)
+                OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(getOptionFunctionConfig.Rectangle_OcrQuestion.Value);
+                logger.Info($"OCR成功，结果为：{ocrScreenResult.Text.Replace('\r', ' ').Replace('\n', ' ')}");
+                Dictionary<char, List<Rectangle>> optionAndRectangles = new Dictionary<char, List<Rectangle>>(count);
+                foreach (var word in ocrScreenResult.OcrWords)
                 {
-                    foreach (OcrWord ocrWord in ocrLine.Words)
+                    foreach (char c in allOptions)
                     {
-                        foreach (char c in allOptions)
+                        if (word.text.Contains(c))
                         {
-                            if (ocrWord.Text.Contains(c))
+                            if (!optionAndRectangles.ContainsKey(c))
                             {
-                                if (!optionAndOcrWords.ContainsKey(c))
-                                {
-                                    optionAndOcrWords[c] = new List<OcrWord>();
-                                }
-                                optionAndOcrWords[c].Add(ocrWord);
-                                break;
+                                optionAndRectangles[c] = new List<Rectangle>();
                             }
+                            optionAndRectangles[c].Add(word.rect);
+                            break;
                         }
                     }
                 }
@@ -657,26 +298,26 @@ namespace 全自动网课
                 #region 确定选项位置
                 List<Point[]> pointss = new List<Point[]>();
                 int[] optionIndexs = new int[count + 1];
-                if (optionAndOcrWords.Count == count)
+                if (optionAndRectangles.Count == count)
                 {
                     while (optionIndexs[count] >= 1)
                     {
                         Point[] points = new Point[count];
                         foreach (char c in allOptions)
                         {
-                            int Compare(OcrWord x, OcrWord y)
+                            int Compare(Rectangle r1, Rectangle r2)
                             {
-                                if (x.BoundingRect.Y < y.BoundingRect.Y)
+                                if (r1.Y < r2.Y)
                                     return -1;
-                                else if (x.BoundingRect.Y == y.BoundingRect.Y)
+                                else if (r1.Y == r2.Y)
                                     return 0;
                                 else
                                     return 1;
                             }
-                            optionAndOcrWords[c].Sort(Compare);
+                            optionAndRectangles[c].Sort(Compare);
 
-                            OcrWord ocrWord = optionAndOcrWords[c][optionIndexs[c - 'A']];
-                            points[c - 'A'] = new Point(Convert.ToInt32(ocrWord.BoundingRect.X + ocrWord.BoundingRect.Width / 2) + pointOCR_Question[0].X, Convert.ToInt32(ocrWord.BoundingRect.Y + ocrWord.BoundingRect.Height) + pointOCR_Question[0].Y);
+                            Rectangle rect = optionAndRectangles[c][optionIndexs[c - 'A']];
+                            points[c - 'A'] = new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
                         }
                         pointss.Add(points);
 
@@ -684,7 +325,7 @@ namespace 全自动网课
                         optionIndexs[0]++;
                         for (int i = 0; i < count; i++)
                         {
-                            if (optionIndexs[i] >= optionAndOcrWords[ABCD[i]].Count)
+                            if (optionIndexs[i] >= optionAndRectangles[ABCD[i]].Count)
                             {
                                 optionIndexs[i] = 0;
                                 optionIndexs[i + 1]++;
@@ -699,11 +340,22 @@ namespace 全自动网课
                 }
                 #endregion
 
+                foreach (Point[] points in pointss)
+                {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        sb.Append($"选项{ABCD[i]}的位置是：({points[i].X},{points[i].Y})；");
+                    }
+                    logger.Info(sb.ToString());
+                }
+
                 return pointss.ToArray();
             }
-            else if (planIndex == 0)
+            else if (type == GetOptionFunctionType.CursorType)
             {
                 logger.Info("尝试通过鼠标类型确定位置");
+                Point[] pointOptions = GetPoints(getOptionFunctionConfig.Rectangle_Option.Value);
                 int x = (pointOptions[0].X + pointOptions[1].X) / 2;
                 bool InRegion(int i)
                 {
@@ -764,21 +416,396 @@ namespace 全自动网课
                     points[i] = new Point(x, i * len + len / 2 + L);
                 }
 
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < points.Length; i++)
+                {
+                    sb.Append($"选项{ABCD[i]}的位置是：({points[i].X},{points[i].Y})；");
+                }
+                logger.Info(sb.ToString());
+
                 return new Point[][] { points };
+            }
+            else if (type == GetOptionFunctionType.All)
+                return GetOptionPointss(allOptions, GetOptionFunctionType.Ocr).Concat(GetOptionPointss(allOptions, GetOptionFunctionType.CursorType)).ToArray();
+            else
+                throw new Exception();
+        }
+        private HashSet<char> GetOptionSet(string[] lines, int startIndex, int endIndex)
+        {
+            HashSet<char> allOptions = new HashSet<char>(4);
+            for (int i = startIndex; i <= endIndex; i++)
+            {
+                for (int j = 0; j < lines[i].Length; j++)
+                {
+                    if ('A' <= lines[i][j] && lines[i][j] <= 'D')
+                    {
+                        allOptions.Add(lines[i][j]);
+                    }
+                }
+            }
+            for (int i = 0; i < allOptions.Count; i++)
+            {
+                if (!allOptions.Contains(ABCD[i]))
+                {
+                    throw new Exception();
+                }
+            }
+            logger.Info($"选项数量：{allOptions.Count}");
+            return allOptions;
+        }
+        /// <summary>
+        /// 获取题目基本信息
+        /// </summary>
+        private void GetQuestion(string text, string[] lines, out bool isQuestion, out bool isDuoxuan, out bool isAnswer, out int startIndex, out int endIndex)
+        {
+            isQuestion = false;
+            isDuoxuan = false;
+            isAnswer = false;
+            startIndex = -1;
+            endIndex = -1;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Contains("【单选题】") || lines[i].Contains("【判断题】"))
+                {
+                    isQuestion = true;
+                    isDuoxuan = false;
+                    startIndex = i;
+                    logger.Info("发现单选/判断");
+                }
+                else if (lines[i].Contains("【多选题】"))
+                {
+                    isQuestion = true;
+                    isDuoxuan = true;
+                    startIndex = i;
+                    logger.Info("发现多选");
+                }
+                if (lines[i].StartsWith("正确答案"))
+                {
+                    isAnswer = true;
+                    logger.Warn("发现已完成的题目");
+                }
+                if (lines[i].Contains("关闭"))
+                {
+                    endIndex = i;
+                    break;
+                }
+            }
+        }
+        /// <summary>
+        /// 获取当前窗口
+        /// </summary>
+        private WindowType GetWindowType(string text, string[] lines)
+        {
+            HashSet<WindowType> windowTypes = new HashSet<WindowType>() { WindowType.Null };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Contains("【单选题】") || lines[i].Contains("【判断题】") || lines[i].Contains("【多选题】"))
+                {
+                    windowTypes.Add(WindowType.Question);
+                    break;
+                }
+            }
+            if (text.Contains("未做答的弹题不能关闭"))
+                windowTypes.Add(WindowType.Tips);
+
+            foreach (WindowType windowType in WindowTypeList)
+            {
+                if (windowTypes.Contains(windowType))
+                {
+                    switch (windowType)
+                    {
+                        case WindowType.Question:
+                            logger.Info("发现问题窗口");
+                            break;
+                        case WindowType.Tips:
+                            logger.Info("发现提示窗口");
+                            break;
+                        case WindowType.Null:
+                            logger.Info("未发现窗口");
+                            break;
+                        default:
+                            throw new Exception();
+                    }
+                    return windowType;
+                }
+            }
+            throw new Exception();
+        }
+        private void SimulateLeftClick(Point point, int sleepTime)
+        {
+            InputSimulator.SetMousePosition(point);
+            InputSimulator.SimulateLeftClick();
+            logger.Info($"鼠标单击：({point.X},{point.Y})");
+            Thread.Sleep(sleepTime);
+        }
+        private void SimulateLeftClick(Point point)
+        {
+            SimulateLeftClick(point, 800);
+        }
+        private void SimulateLeftClickOption(Point[] points)
+        {
+            foreach (Point point in points)
+                SimulateLeftClick(point);
+        }
+        private void SimulateLeftClickOption(Point[] points, char c)
+        {
+            logger.Info($"鼠标单击选项：{c}");
+            SimulateLeftClick(points[c - 'A']);
+        }
+        private void SimulateLeftClickOptionDefault(Point[] points, bool isDuoxuan)
+        {
+            if (isDuoxuan)
+            {
+                foreach (Point point in points)
+                {
+                    SimulateLeftClickOption(points);
+                }
+                logger.Info($"输入多选的默认选项（全选）：{ABCD.Substring(0, points.Length)}");
             }
             else
             {
-                logger.Fatal($"{nameof(planIndex)} 溢出");
-                throw new Exception();
+                SimulateLeftClick(points[0]);
+                logger.Info("输入单选/判断的默认选项：A");
             }
         }
+        /// <summary>
+        /// 获取答案
+        /// </summary>
+        private HashSet<char> GetAnswers(string text, string[] lines)
+        {
+            HashSet<char> answers = new HashSet<char>(4);
+            foreach (string line in lines)
+            {
+                if (line.StartsWith("正确答案："))
+                {
+                    foreach (char c in line)
+                    {
+                        if ('A' <= c && c <= 'D')
+                        {
+                            answers.Add(c);
+                            logger.Info($"找到答案 {c}");
+                        }
+                    }
+                    break;
+                }
+            }
+            return answers;
+        }
+        /// <summary>
+        /// 输入正确答案
+        /// </summary>
+        private void InputAnswers(HashSet<char> answers, HashSet<char> allOptions, Point[] points, bool isDuoxuan)
+        {
+            logger.Info("输入正确答案");
+            if (isDuoxuan)
+            {
+                foreach (char c in allOptions)
+                {
+                    if (!answers.Contains(c))
+                    {
+                        SimulateLeftClickOption(points, c);
+                    }
+                }
+            }
+            else
+            {
+                SimulateLeftClickOption(points, answers.Single());
+            }
+        }
+        private bool SolveQuestion(HashSet<char> allOptions, bool isDuoxuan, GetOptionFunctionType getOptionFunctionType)
+        {
+            logger.Info("尝试解题");
+            bool isComplete = false;
+            string text;
+            string[] lines;
+            Point[][] pointss = GetOptionPointss(allOptions, getOptionFunctionType);
+            if (pointss is null)
+            {
+                logger.Error("查询选项位置失败");
+                return false;
+            }
+
+            foreach (Point[] points in pointss)
+            {
+                SimulateLeftClickOptionDefault(points, isDuoxuan);
+                CopySelectedText("搜索答案", out text, out lines);
+                HashSet<char> answers = GetAnswers(text, lines);
+                InputAnswers(answers, allOptions, points, isDuoxuan);
+                SimulateLeftClick(config.Point_ExitQuestion, 1000);
+                logger.Info("尝试关闭答题窗口");
+                CopySelectedText("检查提示窗口", out text, out lines);
+                WindowType windowType = GetWindowType(text, lines);
+                if (windowType == WindowType.Tips)
+                {
+                    logger.Info("答题窗口未关闭");
+                    isComplete = false;
+                    SimulateLeftClick(config.Point_ExitTips, 1000);
+                    logger.Info("关闭提示窗口");
+                }
+                else if (windowType == WindowType.Question)
+                {
+                    logger.Info("答题窗口未关闭");
+                    isComplete = false;
+                }
+                else
+                {
+                    logger.Info("答题窗口已关闭");
+                    isComplete = true;
+                    SimulateLeftClick(config.Point_ExitQuestion, 100);
+                    break;
+                }
+            }
+
+            return isComplete;
+        }
+        private void ExitQuestionAndPlayVideo()
+        {
+            SimulateLeftClick(config.Point_ExitQuestion, 2000);
+            SimulateLeftClick(config.Point_ExitQuestion, 100);
+        }
+        private bool IsVideoEnd(IsVideoEndFunctionType isVideoEndFunctionType, long nowPlayVideoTime)
+        {
+            //#if DEBUG
+            //            isVideoEndFunctionType = IsVideoEndFunctionType.Timeout;
+            //#endif
+            if (isVideoEndFunctionType == IsVideoEndFunctionType.VideoEndText)
+            {
+                logger.Info("尝试使用结束语判断视频结尾");
+                for (int i = 0; i < isVideoEndFunctionConfig.Rectangles_OcrVideoEndText.Length; i++)
+                {
+                    OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(isVideoEndFunctionConfig.Rectangles_OcrVideoEndText[i]);
+                    if (ByCharCount(ocrScreenResult.Text, isVideoEndFunctionConfig.VideoEndTexts[i]) >= 0.8)
+                    {
+                        return true;
+                    }
+                }
+            }
+            else if (isVideoEndFunctionType == IsVideoEndFunctionType.VideoTime)
+            {
+                logger.Info("尝试使用OCR视频播放时长判断视频结尾");
+                {
+                    int x = config.Point_ExitQuestion.X;
+                    int y = config.Point_ExitQuestion.Y;
+                    int w = config.Resolution.Width / 100 + 1;
+                    int h = config.Resolution.Height / 100 + 1;
+                    int l = x - w < 0 ? x : x - w;
+                    int r = x + w > config.Resolution.Width ? x : x + w;
+                    int t = y - h < 0 ? y : y - h;
+                    int b = y + h > config.Resolution.Height ? y : y + h;
+                    Random random = new Random();
+                    for (int i = 0; i < 5; i++)
+                    {
+                        InputSimulator.SetMousePosition(random.Next(l, r + 1), random.Next(t, b + 1));
+                    }
+                    Thread.Sleep(800);
+                }
+                OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(isVideoEndFunctionConfig.Rectangle_OcrVideoTime.Value);
+                int[] numbers = ocrScreenResult.Text.Split("/\\: \t\r\n／＼：".ToArray(), StringSplitOptions.RemoveEmptyEntries).Select(s => Convert.ToInt32(s)).ToArray();
+                if (numbers.Length == 6)
+                {
+                    logger.Info($"当前视频播放进度：{numbers[0]}:{numbers[1]}:{numbers[2]} / {numbers[3]}:{numbers[4]}:{numbers[5]}");
+                    for (int i = 0; i < 3; i++)
+                    {
+                        if (numbers[i] != numbers[i + 3])
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                else
+                {
+                    logger.Warn("尝试使用OCR视频播放时长判断视频结尾，失败");
+                }
+            }
+            else if (isVideoEndFunctionType == IsVideoEndFunctionType.Timeout)
+            {
+                logger.Info("尝试使用视频是否超时判断视频结尾");
+                string text;
+                string[] lines;
+                CopySelectedText("获取视频最大可能持续时间", out text, out lines);
+
+                string className = null;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i] == "消息中心")
+                    {
+                        className = lines[i + 1].Substring(1 + lines[i + 1].LastIndexOf('、'));
+                        break;
+                    }
+                }
+
+                long videoTimeMax;
+                long GetVideoTimeMax()
+                {
+                    List<long> videoTimes = new List<long>();
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        long time;
+                        bool isVideoTime = ToVideoTime(lines[i], out time);
+                        if (isVideoTime)
+                        {
+                            videoTimes.Add(time);
+                        }
+                    }
+                    if (videoTimes.Count == 0)
+                        videoTimes.Add(playVideoTimeMax - 1000L);
+                    return videoTimes.Max();
+                }
+                if (string.IsNullOrWhiteSpace(className))
+                {
+                    videoTimeMax = GetVideoTimeMax();
+                }
+                else
+                {
+                    logger.Info($"当前课程名称：{className}");
+                    videoTimeMax = -1;
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        if (lines[i] == className)
+                        {
+                            for (int j = 1; j <= 3; j++)
+                            {
+                                long time;
+                                bool isVideoTime = ToVideoTime(lines[i + j], out time);
+                                if (isVideoTime)
+                                {
+                                    logger.Info($"找到课程视频 {className} 持续播放毫秒数，值为 {time}");
+                                    videoTimeMax = time;
+                                    break;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    if (videoTimeMax == -1)
+                    {
+                        videoTimeMax = GetVideoTimeMax();
+                    }
+                }
+
+                logger.Info($"推测当前视频至多持续毫秒数为：{videoTimeMax}");
+                if (nowPlayVideoTime > videoTimeMax + 1000L)
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                throw new Exception();
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// 按字符出现次数计算相似度（忽略顺序，考虑重复字符）
         /// </summary>
         private static double ByCharCount(string s1, string s2, bool ignoreCase = false)
         {
-            s1 = s1 ?? string.Empty;
-            s2 = s2 ?? string.Empty;
+            s1 = new string(s1?.Where(c => !nullChars.Contains(c))?.ToArray() ?? new char[0]);
+            s2 = new string(s2?.Where(c => !nullChars.Contains(c))?.ToArray() ?? new char[0]);
 
             if (ignoreCase)
             {
@@ -789,7 +816,7 @@ namespace 全自动网课
             if (s1.Length == 0 && s2.Length == 0) return 1.0;
             if (s1.Length == 0 || s2.Length == 0) return 0.0;
 
-            var count1 = new Dictionary<char, int>();
+            Dictionary<char, int> count1 = new Dictionary<char, int>();
             foreach (char c in s1)
             {
                 if (count1.ContainsKey(c))
@@ -811,7 +838,7 @@ namespace 全自动网课
 
             return 2.0 * common / (s1.Length + s2.Length);
         }
-        private Point[] GetPoints(Rectangle rectangle)
+        private static Point[] GetPoints(Rectangle rectangle)
         {
             return new Point[2]
             {
@@ -819,99 +846,157 @@ namespace 全自动网课
                 new Point(rectangle.Right,rectangle.Bottom),
             };
         }
-        /// <summary>
-        /// 截取屏幕指定区域。rect 为屏幕坐标。
-        /// </summary>
-        private Bitmap CaptureScreen(Rectangle rect)
+        private static bool ToVideoTime(string line, out long time)
         {
-            Bitmap bmp = new Bitmap(rect.Width, rect.Height, PixelFormat.Format32bppArgb);
-            using (Graphics g = Graphics.FromImage(bmp))
+            string[] tokens = line.Split(new char[] { ':', '：' }, StringSplitOptions.RemoveEmptyEntries);
+            bool isVideoTime;
+            time = 0;
+            if (tokens.Length == 3 && tokens.All(k => k.Length == 2))
             {
-                g.CopyFromScreen(rect.Left, rect.Top, 0, 0, rect.Size, CopyPixelOperation.SourceCopy);
+                isVideoTime = true;
+                for (int j = 0; j < 3; j++)
+                {
+                    long n;
+                    try
+                    {
+                        n = Convert.ToInt64(tokens[j]);
+                        for (int k = 0; k < 2 - j; k++)
+                        {
+                            n *= 60;
+                        }
+                        time += n;
+                    }
+                    catch
+                    {
+                        isVideoTime = false;
+                        break;
+                    }
+                }
+                time *= 1000;
             }
-            return bmp;
+            else
+            {
+                isVideoTime = false;
+            }
+            return isVideoTime;
         }
-        /// <summary>
-        /// 将 System.Drawing.Bitmap 转换为 WinRT SoftwareBitmap。
-        /// </summary>
-        public async Task<SoftwareBitmap> BitmapToSoftwareBitmapAsync(Bitmap bitmap)
-        {
-            // 1. 先拿到独立字节数组
-            byte[] bytes;
-            using (var ms = new MemoryStream())
-            {
-                bitmap.Save(ms, ImageFormat.Png);
-                bytes = ms.ToArray();
-            }
 
-            // 2. 用一个新的 MemoryStream，生命周期覆盖整个 async 过程
-            var ms2 = new MemoryStream(bytes);
-            var ras = ms2.AsRandomAccessStream();
+        private void RaiseInputError(string message)
+        {
+            Action<string> handler = InputError;
+            if (handler == null)
+            {
+                return;
+            }
 
             try
             {
-                var decoder = await BitmapDecoder.CreateAsync(ras);
-
-                var sb = await decoder.GetSoftwareBitmapAsync(
-                    BitmapPixelFormat.Bgra8,
-                    BitmapAlphaMode.Premultiplied,
-                    new BitmapTransform(),
-                    ExifOrientationMode.IgnoreExifOrientation,
-                    ColorManagementMode.DoNotColorManage);
-
-                return sb;
+                handler(message);
             }
-            finally
+            catch (Exception ex)
             {
-                // SoftwareBitmap 已经独立于流，这时释放是安全的
-                ras.Dispose();
-                ms2.Dispose();
+                logger.Error("通知输入错误失败", ex);
             }
         }
         /// <summary>
-        /// 对 Bitmap 进行 OCR。
+        /// 确保浏览器目标窗口存在并处于前台。若当前前台不是目标窗口，会尝试激活它。
         /// </summary>
-        private async Task<OcrResult> OcrBitmapAsync(Bitmap bitmap, OcrEngine engine)
+        private void EnsureTargetForeground()
         {
-            if (engine == null)
-                throw new ArgumentNullException(nameof(engine));
-
-            // 如果图像超过 OCR 引擎最大尺寸，按比例缩小（这里简单处理，未还原坐标）
-            uint maxDim = OcrEngine.MaxImageDimension;
-            if (bitmap.Width > maxDim || bitmap.Height > maxDim)
+            if (targetWindow != IntPtr.Zero && !InputSimulator.IsWindowHandleValid(targetWindow))
             {
-                logger.Error($"图像尺寸过大，最大尺寸：{maxDim}*{maxDim}");
-                return null;
-                //double scale = Math.Min((double)maxDim / bitmap.Width, (double)maxDim / bitmap.Height);
-                //Size newSize = new Size((int)(bitmap.Width * scale), (int)(bitmap.Height * scale));
-                //using (Bitmap resized = new Bitmap(bitmap, newSize))
-                //using (SoftwareBitmap sb = await BitmapToSoftwareBitmapAsync(resized))
-                //{
-                //    return await engine.RecognizeAsync(sb);
-                //}
+                logger.Warn("目标窗口已关闭，重新查找浏览器窗口。");
+                targetWindow = IntPtr.Zero;
             }
 
-            using (SoftwareBitmap softwareBitmap = await BitmapToSoftwareBitmapAsync(bitmap))
+            if (targetWindow == IntPtr.Zero)
             {
-                return await engine.RecognizeAsync(softwareBitmap);
+                targetWindow = InputSimulator.FindLikelyTargetWindow();
+
+                if (targetWindow == IntPtr.Zero)
+                {
+                    IntPtr foreground = InputSimulator.GetForegroundWindowHandle();
+                    if (InputSimulator.IsUsableWindow(foreground))
+                    {
+                        targetWindow = foreground;
+                        logger.Warn("未检测到浏览器窗口，回退到当前前台窗口：" + InputSimulator.DescribeWindow(targetWindow));
+                    }
+                }
+
+                if (targetWindow == IntPtr.Zero)
+                {
+                    throw new InputSimulationException(
+                        "未找到可操作的浏览器窗口。请先打开课程页面（Edge/Chrome 等），保持窗口可见后重试。");
+                }
+
+                logger.Info("目标窗口：" + InputSimulator.DescribeWindow(targetWindow));
+            }
+
+            if (!InputSimulator.IsForegroundWindow(targetWindow))
+            {
+                string error;
+                if (!InputSimulator.TryActivateWindow(targetWindow, out error))
+                {
+                    throw new InputSimulationException("无法把浏览器窗口切换到前台：" + error);
+                }
+
+                Thread.Sleep(150);
             }
         }
         /// <summary>
-        /// 截取屏幕并 OCR
+        /// 向当前前台浏览器发送 Ctrl+A、Ctrl+C，并通过剪贴板序列号确认复制确实生效。
         /// </summary>
-        private async Task<OcrResult> OcrScreenAsync(Rectangle rect)
+        private string CopySelectedText(string stage)
         {
-            if (ocrEngine == null)
+            EnsureTargetForeground();
+
+            uint sequence = ClipboardHelper.GetSequenceNumber();
+
+            try
             {
-                logger.Error("没有可用的 OCR 引擎，请安装 OCR 语言包");
-                return null;
+                InputSimulator.SimulateCtrlKey('A');
+                InputSimulator.SimulateCtrlKey('C');
             }
-            using (Bitmap bmp = CaptureScreen(rect))
+            catch (InputSimulationException ex)
             {
-                Task<OcrResult> ocrResult = OcrBitmapAsync(bmp, ocrEngine);
-                //ocrResult.Wait();
-                return await ocrResult;
+                throw new InputSimulationException(
+                    string.Format("Ctrl+A/C 发送失败（{0}）：{1}", stage, ex.Message),
+                    ex);
             }
+
+            if (!ClipboardHelper.WaitForSequenceChange(sequence, 1000))
+            {
+                throw new InputSimulationException(
+                    string.Format(
+                        "Ctrl+A/C 未生效（{0}）。目标窗口：{1}；当前前台窗口：{2}。" +
+                        "请确认浏览器窗口在前台、课程页面已获得焦点，并且程序与浏览器权限级别一致。",
+                        stage,
+                        InputSimulator.DescribeWindow(targetWindow),
+                        InputSimulator.DescribeForegroundWindow()));
+            }
+
+            logger.Info("复制（" + stage + "）");
+
+            try
+            {
+                return ClipboardHelper.GetClipboardPlainText();
+            }
+            catch (Exception ex)
+            {
+                throw new InputSimulationException("读取剪贴板失败：" + ex.Message, ex);
+            }
+        }
+        private void CopySelectedText(string stage, out string text, out string[] lines)
+        {
+            text = CopySelectedText(stage);
+            lines = text.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        private enum WindowType
+        {
+            Question = 10,
+            Tips = 0,
+            Null = 100,
         }
     }
 }

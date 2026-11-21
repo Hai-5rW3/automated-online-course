@@ -803,7 +803,7 @@ namespace 全自动网课
             if (s1.Length == 0 && s2.Length == 0) return 1.0;
             if (s1.Length == 0 || s2.Length == 0) return 0.0;
 
-            var count1 = new Dictionary<char, int>();
+            Dictionary<char, int> count1 = new Dictionary<char, int>();
             foreach (char c in s1)
             {
                 if (count1.ContainsKey(c))
@@ -883,21 +883,21 @@ namespace 全自动网课
         {
             // 1. 先拿到独立字节数组
             byte[] bytes;
-            using (var ms = new MemoryStream())
+            using (MemoryStream ms = new MemoryStream())
             {
                 bitmap.Save(ms, ImageFormat.Png);
                 bytes = ms.ToArray();
             }
 
             // 2. 用一个新的 MemoryStream，生命周期覆盖整个 async 过程
-            var ms2 = new MemoryStream(bytes);
-            var ras = ms2.AsRandomAccessStream();
+            MemoryStream ms2 = new MemoryStream(bytes);
+            Windows.Storage.Streams.IRandomAccessStream ras = ms2.AsRandomAccessStream();
 
             try
             {
-                var decoder = await BitmapDecoder.CreateAsync(ras);
+                BitmapDecoder decoder = await BitmapDecoder.CreateAsync(ras);
 
-                var sb = await decoder.GetSoftwareBitmapAsync(
+                SoftwareBitmap sb = await decoder.GetSoftwareBitmapAsync(
                     BitmapPixelFormat.Bgra8,
                     BitmapAlphaMode.Premultiplied,
                     new BitmapTransform(),
