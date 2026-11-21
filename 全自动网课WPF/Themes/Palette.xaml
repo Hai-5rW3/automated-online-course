@@ -1,0 +1,46 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 字体 -->
+    <FontFamily x:Key="AppFontFamily">Microsoft YaHei UI, Segoe UI, Arial</FontFamily>
+    <FontFamily x:Key="MonoFontFamily">Consolas, Courier New</FontFamily>
+    <FontFamily x:Key="IconFontFamily">Segoe MDL2 Assets</FontFamily>
+
+    <!-- 基础浅色 -->
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F3F5F9" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F7F9FC" />
+    <SolidColorBrush x:Key="SurfaceMutedBrush" Color="#EDF1F7" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#172033" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4B5B70" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#8794A7" />
+    <SolidColorBrush x:Key="TextSelectionBrush" Color="#BBD7FF" />
+
+    <!-- 强调色 -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#4F6BED" />
+    <SolidColorBrush x:Key="AccentDarkBrush" Color="#3D55C8" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#EEF2FF" />
+    <SolidColorBrush x:Key="AccentSoft2Brush" Color="#E3E9FF" />
+
+    <!-- 状态色 -->
+    <SolidColorBrush x:Key="SuccessBrush" Color="#168A4B" />
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#E9F8EF" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#B86412" />
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF7EB" />
+    <SolidColorBrush x:Key="WarningBorderBrush" Color="#F3D19C" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#C33B3B" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#FFF0F0" />
+
+    <!-- 侧栏与日志（统一浅色） -->
+    <SolidColorBrush x:Key="SidebarBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SidebarAltBrush" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="#F2F5FA" />
+    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#EEF2FF" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#172033" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#718096" />
+    <SolidColorBrush x:Key="LogBackgroundBrush" Color="#F7F9FC" />
+    <SolidColorBrush x:Key="LogTextBrush" Color="#334155" />
+
+</ResourceDictionary>

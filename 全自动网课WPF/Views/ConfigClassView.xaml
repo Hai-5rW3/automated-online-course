@@ -1,0 +1,198 @@
+<UserControl x:Class="全自动网课WPF.Views.ConfigClassView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:全自动网课WPF.ViewModels"
+             xmlns:models="clr-namespace:全自动网课WPF.Models"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=True}"
+             d:DesignHeight="820"
+             d:DesignWidth="900">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Themes/Palette.xaml" />
+                <ResourceDictionary Source="/Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Padding="0,0,6,0"
+                  AutomationProperties.AutomationId="ConfigClassScroll">
+        <StackPanel>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="课程配置" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0"
+                               Text="这里设置课程名称、剩余视频数量和结束判断方式。请先在左侧选择要修改的课程配置。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="课程信息" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <TextBlock Text="课程名称" Style="{StaticResource FieldLabelTextStyle}" Margin="0,8,0,0" />
+                    <ComboBox Width="360"
+                              HorizontalAlignment="Left"
+                              Margin="0,4,0,0"
+                              Style="{StaticResource EditableComboBoxStyle}"
+                              AutomationProperties.AutomationId="CourseNameCombo"
+                              ItemsSource="{x:Static models:AppOptions.CourseNames}"
+                              Text="{Binding SelectedClass.Name, UpdateSourceTrigger=PropertyChanged}"
+                              ToolTip="可以从预设课程中选择，也可以直接输入课程名称" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,4,0,0"
+                               Text="可以从预设课程中选择，也可以直接输入自定义名称。" />
+
+                    <TextBlock Text="剩余视频数量" Style="{StaticResource FieldLabelTextStyle}" Margin="0,12,0,0" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,5"
+                               Text="每看完一个视频会自动减少 1。减到 0 后，下一次视频结束时会退出课程。" />
+                    <TextBox Width="120"
+                             HorizontalAlignment="Left"
+                             Style="{StaticResource NumberTextBoxStyle}"
+                             AutomationProperties.AutomationId="ClassCountBox"
+                             Text="{Binding SelectedClass.Count, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="视频结束判断" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,8"
+                               TextWrapping="Wrap"
+                               Text="程序会根据这里选择的方式判断视频是否播放完毕。一般选择“自动尝试全部方式”即可。" />
+
+                    <TextBlock Text="判断方式" Style="{StaticResource FieldLabelTextStyle}" />
+                    <ComboBox Width="280"
+                              HorizontalAlignment="Left"
+                              Margin="0,4,0,0"
+                              Style="{StaticResource FormComboBoxStyle}"
+                              AutomationProperties.AutomationId="VideoEndTypeCombo"
+                              ItemsSource="{x:Static models:AppOptions.VideoEndTypes}"
+                              DisplayMemberPath="Text"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding SelectedClass.IsVideoEndFunctionConfig.Type, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,4,0,10"
+                               Text="自动尝试全部方式会依次尝试时间、结束语和播放时长判断，适合大多数情况。" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="结束语" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,0"
+                                       Text="视频结束前出现这些文字时，程序会认为视频已经结束。每个区域可以填写不同结束语。" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Content="添加结束语"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AutomationId="AddVideoEndButton"
+                                Command="{Binding AddVideoEndCommand}" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding SelectedClass.IsVideoEndFunctionConfig.Ends}" Margin="0,8,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SoftCardBorderStyle}" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding DisplayText}"
+                                                       Style="{StaticResource FieldLabelTextStyle}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <Button Grid.Column="1"
+                                                    Style="{StaticResource DeleteIconButtonStyle}"
+                                                    Content="&#xE74D;"
+                                                    ToolTip="删除这条结束语"
+                                                    Command="{Binding DataContext.RemoveVideoEndCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+
+                                        <ComboBox Margin="0,5,0,0"
+                                                  HorizontalAlignment="Left"
+                                                  Width="420"
+                                                  Style="{StaticResource EditableComboBoxStyle}"
+                                                  AutomationProperties.AutomationId="VideoEndTextCombo"
+                                                  ItemsSource="{x:Static models:AppOptions.VideoEndTexts}"
+                                                  Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
+                                                  ToolTip="可以从预设结束语中选择，也可以直接输入" />
+
+                                        <TextBlock Text="识别区域" Style="{StaticResource TinyTextStyle}" Margin="0,6,0,4" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                            <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                                     Text="{Binding RectOcr.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                                            <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                                            <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                                     Text="{Binding RectOcr.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                                            <TextBlock Text="宽" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                                            <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                                     Text="{Binding RectOcr.Width, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                                            <TextBlock Text="高" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                                            <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                                     Text="{Binding RectOcr.Height, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                                            <Button Style="{StaticResource CompactButtonStyle}" Content="矩形选区" Margin="10,0,0,0"
+                                                    AutomationProperties.AutomationId="EndRegionButton"
+                                                    Command="{Binding DataContext.PickEndRegionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,0"
+                               TextWrapping="Wrap"
+                               Text="常用结束语：本视频中部分所用图片、视频等资料来自网络，仅做教学使用；温情·唯美·理性；缘于学分课，一路永相随；知到APP；EAST CHINA UNIVERSITY OF TECHNOLOGY；东华理工大学。" />
+
+                    <Border Style="{StaticResource DividerBorderStyle}" />
+
+                    <TextBlock Text="视频左下角时间区域" Style="{StaticResource FieldLabelTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,5"
+                               Text="使用时间判断时会读取这个区域，其他方式不会使用，但会保留设置。" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedClass.IsVideoEndFunctionConfig.OcrVideoTime.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedClass.IsVideoEndFunctionConfig.OcrVideoTime.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="宽" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedClass.IsVideoEndFunctionConfig.OcrVideoTime.Width, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="高" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedClass.IsVideoEndFunctionConfig.OcrVideoTime.Height, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="矩形选区" Margin="10,0,0,0"
+                                AutomationProperties.AutomationId="VideoTimeAreaButton"
+                                Command="{Binding PickVideoTimeRegionCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="说明" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="结束语判断会识别每个结束语区域的文字；文字与填写内容相近时，认为视频结束。每个区域可以使用不同的结束语，任意一个区域命中即可。" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="“达到最长播放时长”会在播放达到程序允许的最长时间后结束当前视频，适合无法识别结束语的课程。" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

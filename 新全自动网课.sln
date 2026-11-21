@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课核心", "�
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "测试", "测试\测试.csproj", "{A9F23DCF-AAF0-4579-9185-E5A0AA637BC9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课WPF", "全自动网课WPF\全自动网课WPF.csproj", "{CF150FA0-6610-4B81-85C2-934671D8B93B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{A9F23DCF-AAF0-4579-9185-E5A0AA637BC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A9F23DCF-AAF0-4579-9185-E5A0AA637BC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A9F23DCF-AAF0-4579-9185-E5A0AA637BC9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

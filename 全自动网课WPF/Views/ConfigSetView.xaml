@@ -1,0 +1,274 @@
+<UserControl x:Class="全自动网课WPF.Views.ConfigSetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:全自动网课WPF.ViewModels"
+             xmlns:models="clr-namespace:全自动网课WPF.Models"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=True}"
+             d:DesignHeight="760"
+             d:DesignWidth="900">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Themes/Palette.xaml" />
+                <ResourceDictionary Source="/Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Padding="0,0,6,0"
+                  AutomationProperties.AutomationId="ConfigSetScroll">
+        <StackPanel>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="配置集" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0"
+                               Text="一个配置集对应一套屏幕布局。同一配置集下的课程共用分辨率、按钮位置和选项识别区域。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="名称与屏幕" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <TextBlock Text="配置集名称" Style="{StaticResource FieldLabelTextStyle}" Margin="0,8,0,0" />
+                    <TextBox Width="360"
+                             HorizontalAlignment="Left"
+                             Margin="0,4,0,0"
+                             Style="{StaticResource FormTextBoxStyle}"
+                             AutomationProperties.AutomationId="SetNameBox"
+                             Text="{Binding SelectedSet.Name, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock Text="屏幕分辨率" Style="{StaticResource FieldLabelTextStyle}" Margin="0,12,0,0" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,5"
+                               Text="请选择或输入浏览器窗口所在显示器的实际分辨率，例如 1920 × 1080。" />
+                    <ComboBox Width="240"
+                              HorizontalAlignment="Left"
+                              Style="{StaticResource EditableComboBoxStyle}"
+                              AutomationProperties.AutomationId="ResolutionCombo"
+                              AutomationProperties.HelpText="{Binding ResolutionInput, Mode=OneWay}"
+                              ItemsSource="{x:Static models:AppOptions.ResolutionPresets}"
+                              Text="{Binding ResolutionInput, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Margin="0,4,0,0"
+                               Foreground="{StaticResource DangerBrush}"
+                               FontSize="10.5"
+                               TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ResolutionError"
+                               Text="{Binding ResolutionInputError}">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasResolutionInputError}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="按钮位置" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,8"
+                               Text="点击“取点”后，把鼠标移到按钮上即可记录位置；也可以直接填写数值。" />
+
+                    <Grid Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="下一个视频按钮" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Text="视频结束后点击" Style="{StaticResource TinyTextStyle}" Margin="0,1,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.NextVideo.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.NextVideo.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <Button Grid.Column="3" Style="{StaticResource CompactButtonStyle}" Content="取点"
+                                HorizontalAlignment="Left" Margin="10,0,0,0"
+                                Command="{Binding PickPointCommand}" CommandParameter="nextVideo" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="关闭答题窗口" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Text="关闭答题弹窗" Style="{StaticResource TinyTextStyle}" Margin="0,1,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.ExitQuestion.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.ExitQuestion.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <Button Grid.Column="3" Style="{StaticResource CompactButtonStyle}" Content="取点"
+                                HorizontalAlignment="Left" Margin="10,0,0,0"
+                                Command="{Binding PickPointCommand}" CommandParameter="exitQuestion" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="关闭提示窗口" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Text="关闭提示弹窗" Style="{StaticResource TinyTextStyle}" Margin="0,1,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.ExitTips.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.ExitTips.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <Button Grid.Column="3" Style="{StaticResource CompactButtonStyle}" Content="取点"
+                                HorizontalAlignment="Left" Margin="10,0,0,0"
+                                Command="{Binding PickPointCommand}" CommandParameter="exitTips" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="退出课程按钮" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Text="完成学习后点击" Style="{StaticResource TinyTextStyle}" Margin="0,1,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.ExitVideo.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                            <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                     Text="{Binding SelectedSet.ExitVideo.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        </StackPanel>
+                        <Button Grid.Column="3" Style="{StaticResource CompactButtonStyle}" Content="取点"
+                                HorizontalAlignment="Left" Margin="10,0,0,0"
+                                Command="{Binding PickPointCommand}" CommandParameter="exitVideo" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="选项位置" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,8"
+                               Text="程序会根据这里选择的方式找到正确选项。可以先保持“自动尝试全部方式”。" />
+
+                    <TextBlock Text="判断方式" Style="{StaticResource FieldLabelTextStyle}" />
+                    <ComboBox Width="260"
+                              HorizontalAlignment="Left"
+                              Margin="0,4,0,0"
+                              Style="{StaticResource FormComboBoxStyle}"
+                              ItemsSource="{x:Static models:AppOptions.GetOptionTypes}"
+                              DisplayMemberPath="Text"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding SelectedSet.GetOptionFunctionConfig.Type, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,4,0,10"
+                               Text="自动尝试全部方式会依次尝试鼠标指针和答题区域识别，适合大多数情况。" />
+
+                    <TextBlock Text="答题窗口空白位置" Style="{StaticResource FieldLabelTextStyle}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,10">
+                        <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.QuestionNull.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="8,0,4,0" />
+                        <TextBox Width="72" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.QuestionNull.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <Button Style="{StaticResource CompactButtonStyle}" Content="取点" Margin="10,0,0,0"
+                                Command="{Binding PickPointCommand}" CommandParameter="questionNull" />
+                    </StackPanel>
+
+                    <TextBlock Text="答题区域" Style="{StaticResource FieldLabelTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,5"
+                               Text="整个答题窗口的范围，用于识别题目文字。" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OcrQuestionArea.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OcrQuestionArea.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="宽" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OcrQuestionArea.Width, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="高" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OcrQuestionArea.Height, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="矩形选区" Margin="10,0,0,0"
+                                AutomationProperties.AutomationId="QuestionAreaButton"
+                                Command="{Binding PickRegionCommand}" CommandParameter="questionArea" />
+                    </StackPanel>
+
+                    <TextBlock Text="选项区域" Style="{StaticResource FieldLabelTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,5"
+                               Text="选项字母所在的范围，用于判断鼠标指针指向的选项。" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="X" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OptionArea.X, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="Y" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OptionArea.Y, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="宽" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OptionArea.Width, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <TextBlock Text="高" Style="{StaticResource TinyTextStyle}" VerticalAlignment="Center" Margin="7,0,4,0" />
+                        <TextBox Width="66" Style="{StaticResource NumberTextBoxStyle}"
+                                 Text="{Binding SelectedSet.GetOptionFunctionConfig.OptionArea.Height, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="矩形选区" Margin="10,0,0,0"
+                                AutomationProperties.AutomationId="OptionAreaButton"
+                                Command="{Binding PickRegionCommand}" CommandParameter="optionArea" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="小提示" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0"
+                               Text="不同课程如果屏幕布局或按钮位置不同，请分别建立配置集。相同布局的课程放在同一个配置集下即可。" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,13 +1,9 @@
 ﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace 全自动网课核心
@@ -675,8 +671,7 @@ namespace 全自动网课核心
                     it.Point_ExitQuestion == item.First().Point_ExitQuestion &&
                     it.Point_ExitTips == item.First().Point_ExitTips &&
                     it.Point_ExitVideo == item.First().Point_ExitVideo &&
-                    it.GetOptionFunctionConfig == item.First().GetOptionFunctionConfig &&
-                    it.IsVideoEndFunctionConfig == item.First().IsVideoEndFunctionConfig)) throw new Exception();
+                    it.GetOptionFunctionConfig == item.First().GetOptionFunctionConfig)) throw new Exception();
 
                 config.resolution.width = item.First().Resolution.Width;
                 config.resolution.height = item.First().Resolution.Height;

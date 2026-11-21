@@ -2,20 +2,10 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
-using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
-using Windows.Globalization;
-using Windows.Graphics.Imaging;
-using Windows.Media.Ocr;
-using Windows.UI.Text;
-using Windows.UI.Xaml.Media.Animation;
 using 全自动网课核心;
-using static System.Net.Mime.MediaTypeNames;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;
 
 namespace 全自动网课
 {
@@ -272,13 +262,10 @@ namespace 全自动网课
                 logger.Info("尝试使用OCR获取选项位置");
 
                 #region 对题目窗口截图并执行OCR
-                InputSimulator.SetMousePosition(getOptionFunctionConfig.Point_QuestionNull.Value);
-                InputSimulator.SimulateLeftClick();
-                Thread.Sleep(300);
+                SimulateLeftClick(getOptionFunctionConfig.Point_QuestionNull.Value, 300);
                 OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(getOptionFunctionConfig.Rectangle_OcrQuestion.Value);
-                logger.Info($"OCR成功，结果为：{ocrScreenResult.Text.Replace('\r', ' ').Replace('\n', ' ')}");
                 Dictionary<char, List<Rectangle>> optionAndRectangles = new Dictionary<char, List<Rectangle>>(count);
-                foreach (var word in ocrScreenResult.OcrWords)
+                foreach ((Rectangle rect, string text) word in ocrScreenResult.OcrWords)
                 {
                     foreach (char c in allOptions)
                     {
@@ -295,27 +282,30 @@ namespace 全自动网课
                 }
                 #endregion
 
-                #region 确定选项位置
+                #region 穷举选项位置组合
                 List<Point[]> pointss = new List<Point[]>();
                 int[] optionIndexs = new int[count + 1];
                 if (optionAndRectangles.Count == count)
                 {
-                    while (optionIndexs[count] >= 1)
+                    foreach (char c in allOptions)
+                    {
+                        int Compare(Rectangle r1, Rectangle r2)
+                        {
+                            if (r1.Y < r2.Y)
+                                return -1;
+                            else if (r1.Y == r2.Y)
+                                return 0;
+                            else
+                                return 1;
+                        }
+                        optionAndRectangles[c].Sort(Compare);
+                    }
+
+                    while (optionIndexs[count] < 1)
                     {
                         Point[] points = new Point[count];
                         foreach (char c in allOptions)
                         {
-                            int Compare(Rectangle r1, Rectangle r2)
-                            {
-                                if (r1.Y < r2.Y)
-                                    return -1;
-                                else if (r1.Y == r2.Y)
-                                    return 0;
-                                else
-                                    return 1;
-                            }
-                            optionAndRectangles[c].Sort(Compare);
-
                             Rectangle rect = optionAndRectangles[c][optionIndexs[c - 'A']];
                             points[c - 'A'] = new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
                         }
@@ -559,7 +549,7 @@ namespace 全自动网课
             {
                 foreach (Point point in points)
                 {
-                    SimulateLeftClickOption(points);
+                    SimulateLeftClick(point);
                 }
                 logger.Info($"输入多选的默认选项（全选）：{ABCD.Substring(0, points.Length)}");
             }
@@ -631,6 +621,11 @@ namespace 全自动网课
                 SimulateLeftClickOptionDefault(points, isDuoxuan);
                 CopySelectedText("搜索答案", out text, out lines);
                 HashSet<char> answers = GetAnswers(text, lines);
+                if (answers.Count == 0)
+                {
+                    SimulateLeftClickOptionDefault(points, isDuoxuan);
+                    continue;
+                }
                 InputAnswers(answers, allOptions, points, isDuoxuan);
                 SimulateLeftClick(config.Point_ExitQuestion, 1000);
                 logger.Info("尝试关闭答题窗口");

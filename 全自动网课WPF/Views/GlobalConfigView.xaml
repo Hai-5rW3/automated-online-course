@@ -1,0 +1,162 @@
+﻿<UserControl x:Class="全自动网课WPF.Views.GlobalConfigView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:全自动网课WPF.ViewModels"
+             xmlns:models="clr-namespace:全自动网课WPF.Models"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=True}"
+             d:DesignHeight="680"
+             d:DesignWidth="900">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Themes/Palette.xaml" />
+                <ResourceDictionary Source="/Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0"
+                  AutomationProperties.AutomationId="GlobalConfigScroll">
+        <StackPanel>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="全局配置" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,4,0,0"
+                               Text="这里的设置对所有配置集和课程配置生效。通常只需要选择文字识别方式，其他项目保持默认即可。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="文字识别方式" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,8"
+                               Text="Umi-OCR 识别更准确，推荐使用；Windows 自带识别不需要安装其他程序，但准确率较低。" />
+
+                    <ComboBox Width="330"
+                              HorizontalAlignment="Left"
+                              Style="{StaticResource FormComboBoxStyle}"
+                              AutomationProperties.AutomationId="OcrTypeCombo"
+                              ItemsSource="{x:Static models:AppOptions.OcrTypes}"
+                              DisplayMemberPath="Text"
+                              SelectedValuePath="Value"
+                              SelectedValue="{Binding Ocr.Type, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <Border Margin="0,10,0,0">
+                        <Border.Style>
+                            <Style TargetType="{x:Type Border}" BasedOn="{StaticResource WarningPanelBorderStyle}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Ocr.IsWinOcr}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                     From="0"
+                                                                     To="1"
+                                                                     Duration="0:0:0.22" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="&#xE7BA;" Style="{StaticResource WarningIconTextStyle}" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Windows 自带识别的准确率较低"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource WarningBrush}" />
+                                <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,4,0,0"
+                                           Text="遇到中文长句、复杂背景或清晰度较低的截图时，可能出现题目选项识别错误，或者无法判断视频是否结束。建议优先使用 Umi-OCR；如果坚持使用，请先小范围测试。" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10" IsEnabled="{Binding Ocr.UseUmiOcr}">
+                <StackPanel>
+                    <TextBlock Text="Umi-OCR 设置" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,10"
+                               Text="请先启动 Umi-OCR，并在其中开启本地服务。程序只会自动使用已经存在的 Umi-OCR 程序。" />
+
+                    <TextBlock Text="程序位置" Style="{StaticResource FieldLabelTextStyle}" />
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0"
+                                 Style="{StaticResource PathTextBoxStyle}"
+                                 AutomationProperties.AutomationId="UmiPathBox"
+                                 Text="{Binding Ocr.UmiPath, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="1"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Content="浏览"
+                                Margin="6,0,0,0"
+                                Command="{Binding BrowseUmiCommand}" />
+                        <Button Grid.Column="2"
+                                Style="{StaticResource GhostButtonStyle}"
+                                Content="使用默认程序"
+                                Margin="4,0,0,0"
+                                Command="{Binding UseDefaultUmiPathCommand}"
+                                ToolTip="在程序所在目录中查找 Umi-OCR 程序" />
+                    </Grid>
+                    <TextBlock Text="{Binding UmiPathStatusText}" Margin="0,5,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource HintTextStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsUmiPathValid}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsUmiPathMissing}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Text="服务端口" Style="{StaticResource FieldLabelTextStyle}" Margin="0,12,0,0" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,5"
+                               Text="通常保持 1224 即可。程序不会检查端口是否被占用。" />
+                    <TextBox Width="120"
+                             HorizontalAlignment="Left"
+                             Style="{StaticResource NumberTextBoxStyle}"
+                             AutomationProperties.AutomationId="UmiPortBox"
+                             Text="{Binding Ocr.UmiHttpPort, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
+
+                    <Border Style="{StaticResource SoftCardBorderStyle}" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Text="使用提示" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,3,0,0"
+                                       Text="如果程序位置为空，或找不到 Umi-OCR 程序，开始前会提示先完成设置。" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="设置范围" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Style="{StaticResource BodyTextStyle}" Margin="0,5,0,0"
+                               Text="整个程序共用一套文字识别方式，不能为单个课程分别选择。屏幕布局和按钮位置属于配置集，课程名称、剩余视频数量和结束语属于课程配置。" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
