@@ -145,6 +145,7 @@ namespace 全自动网课
 
                     if (isQuestion && !isAnswer)
                     {
+                        stopwatchPlayVideo.Stop();
                         HashSet<char> allOptions = GetOptionSet(lines, startIndex, endIndex);
 
                         if (config.GetOptionFunctionConfig.GetOptionFunctionType == GetOptionFunctionType.All)
@@ -163,9 +164,11 @@ namespace 全自动网课
                         {
                             isComplete = SolveQuestion(allOptions, isDuoxuan, getOptionFunctionConfig.GetOptionFunctionType);
                         }
+                        stopwatchPlayVideo.Start();
                     }
                     else if (isAnswer)
                     {
+                        stopwatchPlayVideo.Stop();
                         ExitQuestionAndPlayVideo();
 
                         CopySelectedText("检查提示窗口", out text, out lines);
@@ -174,6 +177,7 @@ namespace 全自动网课
                         {
                             SimulateLeftClick(config.Point_ExitTips);
                         }
+                        stopwatchPlayVideo.Start();
                     }
                     else
                     {

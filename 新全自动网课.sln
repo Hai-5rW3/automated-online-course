@@ -3,13 +3,15 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.37806.7
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课", "全自动网课\全自动网课.csproj", "{17CF6554-1031-4A50-B6BC-3A2C8091BC9E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课WinForms", "全自动网课\全自动网课WinForms.csproj", "{17CF6554-1031-4A50-B6BC-3A2C8091BC9E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课核心", "全自动网课核心\全自动网课核心.csproj", "{C7BC31F6-0821-4DA6-900A-F0D6ED7B447C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "测试", "测试\测试.csproj", "{A9F23DCF-AAF0-4579-9185-E5A0AA637BC9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课WPF", "全自动网课WPF\全自动网课WPF.csproj", "{CF150FA0-6610-4B81-85C2-934671D8B93B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "全自动网课Console", "全自动网课Console\全自动网课Console.csproj", "{EEDFD121-E90C-45DE-B373-DC26ECA8ABA0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +35,10 @@ Global
 		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CF150FA0-6610-4B81-85C2-934671D8B93B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EEDFD121-E90C-45DE-B373-DC26ECA8ABA0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EEDFD121-E90C-45DE-B373-DC26ECA8ABA0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EEDFD121-E90C-45DE-B373-DC26ECA8ABA0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EEDFD121-E90C-45DE-B373-DC26ECA8ABA0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
