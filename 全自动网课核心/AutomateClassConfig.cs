@@ -137,7 +137,7 @@ namespace 全自动网课核心
         /// 对当前配置执行基本的合法性检查
         /// </summary>
         /// <returns>是否合法</returns>
-        /// <exception cref="Exception"></exception>
+        /// <exception cref="ArgumentOutOfRangeException">当 <c>GetOptionFunctionType</c> 不是受支持的枚举值时抛出。</exception>
         public bool IsLegal()
         {
             switch (GetOptionFunctionType)
@@ -149,7 +149,10 @@ namespace 全自动网课核心
                 case GetOptionFunctionType.All:
                     return Rectangle_OcrQuestion != null && Point_QuestionNull != null && Rectangle_Option != null;
                 default:
-                    throw new Exception();
+                    throw new ArgumentOutOfRangeException(
+                        nameof(GetOptionFunctionType),
+                        GetOptionFunctionType,
+                        "不支持的选项位置获取方式。");
             }
         }
         /// <summary>
@@ -209,7 +212,7 @@ namespace 全自动网课核心
         /// 通过指定的OCR服务类型进行配置（会使用默认配置）
         /// </summary>
         /// <param name="ocrType">OCR服务类型</param>
-        /// <exception cref="Exception"></exception>
+        /// <exception cref="ArgumentOutOfRangeException">当 <paramref name="ocrType"/> 不是受支持的 OCR 类型时抛出。</exception>
         public OcrConfig(OcrType ocrType)
         {
             OcrType = ocrType;
@@ -224,7 +227,10 @@ namespace 全自动网课核心
                     UmiHttpPort = null;
                     break;
                 default:
-                    throw new Exception();
+                    throw new ArgumentOutOfRangeException(
+                        nameof(ocrType),
+                        ocrType,
+                        "不支持的 OCR 类型。");
             }
         }
         /// <summary>
@@ -232,7 +238,7 @@ namespace 全自动网课核心
         /// </summary>
         /// <param name="umiOcrProgramFilePath">Umi-OCR 程序路径</param>
         /// <param name="umiHttpPort">Umi-OCR 本地HTTP端口号</param>
-        /// <exception cref="ArgumentNullException"></exception>
+        /// <exception cref="ArgumentNullException">当 <paramref name="umiOcrProgramFilePath"/> 为 <see langword="null"/> 时抛出。</exception>
         public OcrConfig(string umiOcrProgramFilePath, ushort umiHttpPort)
         {
             if (umiOcrProgramFilePath is null)
@@ -260,7 +266,7 @@ namespace 全自动网课核心
         /// 对当前配置执行基本的合法性检查
         /// </summary>
         /// <returns>是否合法</returns>
-        /// <exception cref="Exception"></exception>
+        /// <exception cref="ArgumentOutOfRangeException">当 <c>OcrType</c> 不是受支持的 OCR 类型时抛出。</exception>
         public bool IsLegal()
         {
             switch (OcrType)
@@ -271,7 +277,10 @@ namespace 全自动网课核心
                 case OcrType.WinOcr:
                     return true;
                 default:
-                    throw new Exception();
+                    throw new ArgumentOutOfRangeException(
+                        nameof(OcrType),
+                        OcrType,
+                        "不支持的 OCR 类型。");
             }
         }
         /// <summary>
@@ -327,8 +336,8 @@ namespace 全自动网课核心
         /// </summary>
         /// <param name="videoEndTexts">结束语</param>
         /// <param name="rectangles_OcrVideoEndText">视频结束语OCR区域</param>
-        /// <exception cref="ArgumentNullException"></exception>
-        /// <exception cref="ArgumentException"></exception>
+        /// <exception cref="ArgumentNullException">当 <paramref name="videoEndTexts"/> 或 <paramref name="rectangles_OcrVideoEndText"/> 为 <see langword="null"/> 时抛出。</exception>
+        /// <exception cref="ArgumentException">当 <paramref name="videoEndTexts"/> 与 <paramref name="rectangles_OcrVideoEndText"/> 的长度不一致时抛出。</exception>
         public IsVideoEndFunctionConfig(string[] videoEndTexts, Rectangle[] rectangles_OcrVideoEndText)
         {
             if (videoEndTexts is null)
@@ -336,7 +345,9 @@ namespace 全自动网课核心
             if (rectangles_OcrVideoEndText is null)
                 throw new ArgumentNullException(nameof(rectangles_OcrVideoEndText));
             if (videoEndTexts.Length != rectangles_OcrVideoEndText.Length)
-                throw new ArgumentException();
+                throw new ArgumentException(
+                    "结束语的数量必须与结束语 OCR 区域的数量一致。",
+                    nameof(rectangles_OcrVideoEndText));
             IsVideoEndFunctionType = IsVideoEndFunctionType.VideoEndText;
             VideoEndTexts = videoEndTexts;
             Rectangles_OcrVideoEndText = rectangles_OcrVideoEndText;
@@ -375,7 +386,7 @@ namespace 全自动网课核心
         /// 对当前配置执行基本的合法性检查
         /// </summary>
         /// <returns>是否合法</returns>
-        /// <exception cref="Exception"></exception>
+        /// <exception cref="ArgumentOutOfRangeException">当 <c>IsVideoEndFunctionType</c> 不是受支持的视频结尾判断方式时抛出。</exception>
         public bool IsLegal()
         {
             switch (IsVideoEndFunctionType)
@@ -400,7 +411,10 @@ namespace 全自动网课核心
                        VideoEndTexts.All(t => t != null) &&
                        Rectangle_OcrVideoTime != null;
                 default:
-                    throw new Exception();
+                    throw new ArgumentOutOfRangeException(
+                        nameof(IsVideoEndFunctionType),
+                        IsVideoEndFunctionType,
+                        "不支持的视频结尾判断方式。");
             }
         }
         /// <summary>
@@ -457,6 +471,13 @@ namespace 全自动网课核心
         {
             return !a.Equals(b);
         }
+        /// <summary>
+        /// 逐元素比较两个数组是否相等（<see langword="null"/> 与 <see langword="null"/> 视为相等）
+        /// </summary>
+        /// <typeparam name="T">数组元素类型</typeparam>
+        /// <param name="array1">要比较的第一个数组</param>
+        /// <param name="array2">要比较的第二个数组</param>
+        /// <returns>两个数组长度相同且对应元素均相等时为 <see langword="true"/>，否则为 <see langword="false"/></returns>
         private static bool EqualsArray<T>(T[] array1, T[] array2)
         {
             if (array1 != null && array2 != null)
@@ -493,6 +514,12 @@ namespace 全自动网课核心
             }
             return (array1 is null) == (array2 is null);
         }
+        /// <summary>
+        /// 计算数组的哈希代码
+        /// </summary>
+        /// <typeparam name="T">数组元素类型</typeparam>
+        /// <param name="array">要计算哈希代码的数组</param>
+        /// <returns>数组的哈希代码；<paramref name="array"/> 为 <see langword="null"/> 时返回 0</returns>
         private static int GetHashCodeArray<T>(T[] array)
         {
             if (array is null)
@@ -517,6 +544,8 @@ namespace 全自动网课核心
         /// <summary>
         /// 初始化 <see cref="Resolution"/> 的新实例。
         /// </summary>
+        /// <param name="width">屏幕宽度（像素）。</param>
+        /// <param name="height">屏幕高度（像素）。</param>
         public Resolution(int width, int height)
         {
             Width = width;
@@ -628,6 +657,9 @@ namespace 全自动网课核心
     /// </summary>
     public static class AutomateClassConfigJson
     {
+        /// <summary>
+        /// JSON 序列化设置（不进行格式化缩进）
+        /// </summary>
         private static readonly JsonSerializerSettings Settings = new JsonSerializerSettings
         {
             Formatting = Formatting.None,
@@ -638,13 +670,15 @@ namespace 全自动网课核心
         /// </summary>
         /// <param name="automateClassConfigs">课程配置</param>
         /// <returns>序列化后的JSON</returns>
-        /// <exception cref="Exception"></exception>
+        /// <exception cref="ArgumentNullException">当 <paramref name="automateClassConfigs"/> 为 <see langword="null"/> 时抛出。</exception>
+        /// <exception cref="ArgumentException">当传入的配置中存在非法配置（<see cref="AutomateClassConfig.IsLegal"/> 返回 <see langword="false"/>）时抛出。</exception>
+        /// <exception cref="Exception">当各配置的 OCR 配置不一致，或同一配置集内的分辨率、点击位置、选项定位配置不一致时抛出。</exception>
         public static string ToConfigJson(params AutomateClassConfig[] automateClassConfigs)
         {
             if (automateClassConfigs is null)
                 throw new ArgumentNullException(nameof(automateClassConfigs));
             if (!automateClassConfigs.All(c => c.IsLegal()))
-                throw new ArgumentException();
+                throw new ArgumentException("存在非法参数");
 
             if (automateClassConfigs.Length == 0) //return $"{{\"version\":\"{AutomateClassConfigJsonStructV1.Version}\",\"data\":null}}";
                 return JsonConvert.SerializeObject(new AutomateClassConfigJsonStructV1() { version = AutomateClassConfigJsonStructV1.Version, data = null }, Settings);
@@ -722,6 +756,8 @@ namespace 全自动网课核心
         /// </summary>
         /// <param name="jsonText">JSON文本</param>
         /// <returns>解码结果</returns>
+        /// <exception cref="ArgumentNullException">当 <paramref name="jsonText"/> 为 <see langword="null"/> 时抛出。</exception>
+        /// <exception cref="Exception">当 JSON 版本不受支持，或配置中缺少必要的坐标与选项信息时抛出。</exception>
         public static AutomateClassConfig[] ToAutomateClassConfigs(string jsonText)
         {
             if (jsonText is null)
@@ -792,92 +828,212 @@ namespace 全自动网课核心
             return configs.ToArray();
         }
 
+        /// <summary>
+        /// 课程配置 JSON（版本 1.0）的根结构
+        /// </summary>
         internal class AutomateClassConfigJsonStructV1
         {
+            /// <summary>
+            /// 当前 JSON 结构版本号
+            /// </summary>
             internal const string Version = "1.0";
 
+            /// <summary>
+            /// JSON 结构版本
+            /// </summary>
             [JsonProperty("version")]
             internal string version = Version;
+            /// <summary>
+            /// 配置数据
+            /// </summary>
             [JsonProperty("data")]
             internal DataJson data;
 
+            /// <summary>
+            /// 配置数据（包含 OCR 配置与各配置集的课程配置）
+            /// </summary>
             internal class DataJson
             {
+                /// <summary>
+                /// OCR 服务配置
+                /// </summary>
                 [JsonProperty("ocr")]
                 internal OcrJson ocr;
+                /// <summary>
+                /// 各配置集的课程配置
+                /// </summary>
                 [JsonProperty("configs")]
                 internal ConfigsJson[] configs;
 
+                /// <summary>
+                /// OCR 服务配置 JSON
+                /// </summary>
                 internal class OcrJson
                 {
+                    /// <summary>
+                    /// OCR 服务类型（<see cref="OcrType"/> 的字节值）
+                    /// </summary>
                     [JsonProperty("type")]
                     internal byte type;
+                    /// <summary>
+                    /// Umi-OCR 程序路径
+                    /// </summary>
                     [JsonProperty("umiPath")]
                     internal string umiPath;
+                    /// <summary>
+                    /// Umi-OCR 本地 HTTP 端口号
+                    /// </summary>
                     [JsonProperty("umiHttpPort")]
                     internal ushort? umiHttpPort;
                 }
+                /// <summary>
+                /// 单个配置集（同一 <see cref="AutomateClassConfig.SetName"/>）的课程配置 JSON
+                /// </summary>
                 internal class ConfigsJson
                 {
+                    /// <summary>
+                    /// 配置集名称
+                    /// </summary>
                     [JsonProperty("name")]
                     internal string name;
+                    /// <summary>
+                    /// 屏幕分辨率
+                    /// </summary>
                     [JsonProperty("resolution")]
                     internal ResolutionJson resolution;
+                    /// <summary>
+                    /// 下一视频按钮位置
+                    /// </summary>
                     [JsonProperty("nextVideo")]
                     internal PointJson nextVideo;
+                    /// <summary>
+                    /// 关闭答题窗口按钮位置
+                    /// </summary>
                     [JsonProperty("exitQuestion")]
                     internal PointJson exitQuestion;
+                    /// <summary>
+                    /// 关闭提示窗口按钮位置
+                    /// </summary>
                     [JsonProperty("exitTips")]
                     internal PointJson exitTips;
+                    /// <summary>
+                    /// 关闭视频按钮位置（退出课堂）
+                    /// </summary>
                     [JsonProperty("exitVideo")]
                     internal PointJson exitVideo;
+                    /// <summary>
+                    /// 获取选项位置所需配置信息
+                    /// </summary>
                     [JsonProperty("getOptionFunctionConfig")]
                     internal GetOptionFunctionConfigJson getOptionFunctionConfig;
+                    /// <summary>
+                    /// 配置集内的课程配置
+                    /// </summary>
                     [JsonProperty("classes")]
                     internal ClassJson[] classes;
 
+                    /// <summary>
+                    /// 屏幕分辨率 JSON
+                    /// </summary>
                     internal class ResolutionJson
                     {
+                        /// <summary>
+                        /// 屏幕宽度（像素）
+                        /// </summary>
                         [JsonProperty("width")]
                         internal int width;
+                        /// <summary>
+                        /// 屏幕高度（像素）
+                        /// </summary>
                         [JsonProperty("height")]
                         internal int height;
                     }
+                    /// <summary>
+                    /// 获取选项位置所需配置信息 JSON
+                    /// </summary>
                     internal class GetOptionFunctionConfigJson
                     {
+                        /// <summary>
+                        /// 获取选项位置的方法（<see cref="GetOptionFunctionType"/> 的字节值）
+                        /// </summary>
                         [JsonProperty("type")]
                         internal byte type;
+                        /// <summary>
+                        /// 答题窗口空白区域
+                        /// </summary>
                         [JsonProperty("questionNull")]
                         internal PointJson questionNull;
+                        /// <summary>
+                        /// 答题窗口区域
+                        /// </summary>
                         [JsonProperty("ocrQuestionArea")]
                         internal RectangleJson ocrQuestionArea;
+                        /// <summary>
+                        /// 选项所在区域
+                        /// </summary>
                         [JsonProperty("optionArea")]
                         internal RectangleJson optionArea;
                     }
+                    /// <summary>
+                    /// 单门课程的配置 JSON
+                    /// </summary>
                     internal class ClassJson
                     {
+                        /// <summary>
+                        /// 配置ID
+                        /// </summary>
                         [JsonProperty("id")]
                         internal string id;
+                        /// <summary>
+                        /// 课程名称
+                        /// </summary>
                         [JsonProperty("name")]
                         internal string name;
+                        /// <summary>
+                        /// 剩余要观看的视频数量
+                        /// </summary>
                         [JsonProperty("count")]
                         internal int count;
+                        /// <summary>
+                        /// 判断是否为视频结尾所需配置信息
+                        /// </summary>
                         [JsonProperty("isVideoEndFunctionConfig")]
                         internal IsVideoEndFunctionConfigJson isVideoEndFunctionConfig;
 
+                        /// <summary>
+                        /// 判断是否为视频结尾所需配置信息 JSON
+                        /// </summary>
                         internal class IsVideoEndFunctionConfigJson
                         {
+                            /// <summary>
+                            /// 判断是否为视频结尾的方法（<see cref="IsVideoEndFunctionType"/> 的字节值）
+                            /// </summary>
                             [JsonProperty("type")]
                             internal byte type;
+                            /// <summary>
+                            /// 视频结束语及其 OCR 区域
+                            /// </summary>
                             [JsonProperty("ends")]
                             internal VideoEndJson[] ends;
+                            /// <summary>
+                            /// 视频左下角时间OCR区域
+                            /// </summary>
                             [JsonProperty("ocrVideoTime")]
                             internal RectangleJson ocrVideoTime;
 
+                            /// <summary>
+                            /// 视频结束语及其 OCR 区域 JSON
+                            /// </summary>
                             internal class VideoEndJson
                             {
+                                /// <summary>
+                                /// 结束语文本
+                                /// </summary>
                                 [JsonProperty("text")]
                                 internal string text;
+                                /// <summary>
+                                /// 结束语 OCR 区域
+                                /// </summary>
                                 [JsonProperty("rectOcr")]
                                 internal RectangleJson rectOcr;
                             }
@@ -886,30 +1042,65 @@ namespace 全自动网课核心
                 }
             }
         }
+        /// <summary>
+        /// 坐标点 JSON
+        /// </summary>
         internal class PointJson
         {
+            /// <summary>
+            /// 初始化 <see cref="PointJson"/> 的新实例（供反序列化使用）
+            /// </summary>
             public PointJson() { }
+            /// <summary>
+            /// 使用指定坐标点初始化 <see cref="PointJson"/> 的新实例
+            /// </summary>
+            /// <param name="point">坐标点</param>
             internal PointJson(Point point)
             {
                 x = point.X;
                 y = point.Y;
             }
 
+            /// <summary>
+            /// X 坐标
+            /// </summary>
             [JsonProperty("x")]
             internal int x;
+            /// <summary>
+            /// Y 坐标
+            /// </summary>
             [JsonProperty("y")]
             internal int y;
 
+            /// <summary>
+            /// 将可空坐标点转换为 <see cref="PointJson"/>
+            /// </summary>
+            /// <param name="point">可空坐标点</param>
+            /// <returns>坐标点 JSON；<paramref name="point"/> 为 <see langword="null"/> 时返回 <see langword="null"/></returns>
             internal static PointJson ToPointJson(Point? point)
             {
                 if (point is null) return null;
                 else return new PointJson(point ?? new Point());
             }
+            /// <summary>
+            /// 转换为坐标点
+            /// </summary>
+            /// <returns>坐标点</returns>
             internal Point ToPoint() => new Point(x, y);
         }
+        /// <summary>
+        /// 矩形区域 JSON
+        /// </summary>
         internal class RectangleJson
         {
+            /// <summary>
+            /// 初始化 <see cref="RectangleJson"/> 的新实例（供反序列化使用）
+            /// </summary>
             public RectangleJson() { }
+            /// <summary>
+            /// 使用指定矩形区域初始化 <see cref="RectangleJson"/> 的新实例
+            /// </summary>
+            /// <param name="rectangle">矩形区域</param>
             internal RectangleJson(Rectangle rectangle)
             {
                 x = rectangle.X;
@@ -918,20 +1109,41 @@ namespace 全自动网课核心
                 height = rectangle.Height;
             }
 
+            /// <summary>
+            /// X 坐标
+            /// </summary>
             [JsonProperty("x")]
             internal int x;
+            /// <summary>
+            /// Y 坐标
+            /// </summary>
             [JsonProperty("y")]
             internal int y;
+            /// <summary>
+            /// 宽度
+            /// </summary>
             [JsonProperty("width")]
             internal int width;
+            /// <summary>
+            /// 高度
+            /// </summary>
             [JsonProperty("height")]
             internal int height;
 
+            /// <summary>
+            /// 将可空矩形区域转换为 <see cref="RectangleJson"/>
+            /// </summary>
+            /// <param name="rectangle">可空矩形区域</param>
+            /// <returns>矩形区域 JSON；<paramref name="rectangle"/> 为 <see langword="null"/> 时返回 <see langword="null"/></returns>
             internal static RectangleJson ToRectangleJson(Rectangle? rectangle)
             {
                 if (rectangle is null) return null;
                 else return new RectangleJson(rectangle ?? new Rectangle());
             }
+            /// <summary>
+            /// 转换为矩形区域
+            /// </summary>
+            /// <returns>矩形区域</returns>
             internal Rectangle ToRectangle() => new Rectangle(x, y, width, height);
         }
     }
