@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 
-namespace 全自动网课核心
+namespace 全自动网课
 {
     /// <summary>
     /// 课程类型。枚举的底层值与 <see cref="AutomateClass"/> 中的结束语规则数组下标一一对应，

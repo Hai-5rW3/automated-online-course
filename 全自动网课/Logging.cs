@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace 全自动网课核心
+namespace 全自动网课
 {
     /// <summary>
     /// 日志级别。

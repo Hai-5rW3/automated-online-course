@@ -8,7 +8,7 @@
 // </auto-generated>
 //------------------------------------------------------------------------------
 
-namespace 全自动网课核心.Properties
+namespace 全自动网课.Properties
 {
 
 

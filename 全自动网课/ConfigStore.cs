@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace 全自动网课核心
+namespace 全自动网课
 {
     /// <summary>
     /// 配置文件的二进制读写器。
