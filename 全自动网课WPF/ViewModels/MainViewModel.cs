@@ -59,7 +59,7 @@ namespace 全自动网课WPF.ViewModels
         private bool isUmiPathValid;
         private bool isUmiPathMissing;
         private ValidationResult runValidation = new ValidationResult();
-        private 全自动网课.AutomateClass automateClass;
+        private 全自动网课核心.AutomateClass automateClass;
         private 全自动网课核心.Logger logger;
 
         /// <summary>
@@ -1706,7 +1706,7 @@ namespace 全自动网课WPF.ViewModels
 
             try
             {
-                全自动网课.AutomateClass newAutomateClass = new 全自动网课.AutomateClass(newLogger, coreConfig);
+                全自动网课核心.AutomateClass newAutomateClass = new 全自动网课核心.AutomateClass(newLogger, coreConfig);
                 newAutomateClass.InputError += AutomateClass_InputError;
                 logger = newLogger;
                 automateClass = newAutomateClass;

@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.Text;
 using System.Threading;
-using 全自动网课;
 using 全自动网课核心;
 
 namespace 测试
