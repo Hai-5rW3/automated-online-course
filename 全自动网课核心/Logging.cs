@@ -375,39 +375,7 @@ namespace 全自动网课核心
             }
         }
     }
-    /// <summary>
-    /// 向 <see cref="TextBox"/> 输出日志
-    /// </summary>
-    public sealed class TextBoxLogOutput : LogOutput
-    {
-        /// <summary>
-        /// 初始化 <see cref="TextBoxLogOutput"/> 的新实例
-        /// </summary>
-        /// <param name="textBox">日志输出位置</param>
-        public TextBoxLogOutput(TextBox textBox)
-        {
-            this.textBox = textBox;
-        }
-
-        private readonly TextBox textBox;
-
-        /// <summary>
-        /// 写入日志
-        /// </summary>
-        /// <param name="entry">一条日志信息</param>
-        public override void Write(LogEntry entry)
-        {
-            if (textBox.InvokeRequired)
-            {
-                textBox.Invoke(new Action(() => { textBox.Text += entry.ToString() + "\r\n"; }));
-            }
-            else
-            {
-                textBox.Text += entry.ToString() + "\r\n";
-            }
-        }
-    }
-
+   
     /// <summary>
     /// 提供线程安全的日志记录功能，并将日志分派到多个 <see cref="LogOutput"/>。
     /// </summary>
