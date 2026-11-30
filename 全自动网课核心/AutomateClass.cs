@@ -352,7 +352,7 @@ namespace 全自动网课
                 logger.Debug($"OCR 点击区域：{getOptionFunctionConfig.Point_QuestionNull.Value}，OCR 识别区域：{getOptionFunctionConfig.Rectangle_OcrQuestion.Value}。");
                 SimulateLeftClick(getOptionFunctionConfig.Point_QuestionNull.Value, 300);
                 OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(getOptionFunctionConfig.Rectangle_OcrQuestion.Value);
-                logger.Debug($"OCR 识别到 {ocrScreenResult.OcrWords.Length} 个文本块，识别文本：{ocrScreenResult.Text}");
+                logger.Debug($"OCR 识别到 {ocrScreenResult.OcrWords.Length} 个文本块");
                 Dictionary<char, List<Rectangle>> optionAndRectangles = new Dictionary<char, List<Rectangle>>(count);
                 foreach ((Rectangle rect, string text) word in ocrScreenResult.OcrWords)
                 {
@@ -667,7 +667,7 @@ namespace 全自动网课
             SimulateLeftClick(point, 800);
         }
         /// <summary>
-        /// 依次单击全部给定位置（多选时用于全选）
+        /// 依次单击全部给定位置
         /// </summary>
         /// <param name="points">各选项的位置</param>
         private void SimulateLeftClickOption(Point[] points)
@@ -863,7 +863,7 @@ namespace 全自动网课
                 {
                     OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(isVideoEndFunctionConfig.Rectangles_OcrVideoEndText[i]);
                     double similarity = ByCharCount(ocrScreenResult.Text, isVideoEndFunctionConfig.VideoEndTexts[i]);
-                    logger.Debug($"结束语区域 {i + 1}/{isVideoEndFunctionConfig.Rectangles_OcrVideoEndText.Length}：相似度={similarity:P1}，识别文本：{ocrScreenResult.Text}");
+                    logger.Debug($"结束语区域 {i + 1}/{isVideoEndFunctionConfig.Rectangles_OcrVideoEndText.Length}：相似度={similarity:P1}");
                     if (similarity >= 0.8)
                     {
                         logger.Info($"结束语匹配成功（区域 {i + 1}，相似度 {similarity:P1}）。");
