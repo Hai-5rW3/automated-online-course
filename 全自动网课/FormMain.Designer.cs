@@ -1,4 +1,4 @@
-﻿namespace 全自动网课
+﻿namespace 全自动网课核心
 {
     partial class FormMain
     {

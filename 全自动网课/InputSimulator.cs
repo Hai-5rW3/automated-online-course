@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// 按键/鼠标注入失败时引发的异常。调用方应把它作为“可向用户提示的输入错误”处理。

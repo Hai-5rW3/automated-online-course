@@ -12,7 +12,7 @@ using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     public class AutomateClass
     {

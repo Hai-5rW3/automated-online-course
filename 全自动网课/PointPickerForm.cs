@@ -2,7 +2,7 @@
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// 鼠标坐标拾取窗口。

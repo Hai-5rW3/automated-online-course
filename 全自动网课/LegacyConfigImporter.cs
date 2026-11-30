@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// 旧版“配置.txt”导入器。

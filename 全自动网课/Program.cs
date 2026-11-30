@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Windows.Forms;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     internal static class Program
     {

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// 鼠标指针类型。

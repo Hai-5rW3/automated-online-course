@@ -1,4 +1,4 @@
-<UserControl x:Class="全自动网课WPF.Views.ConfigClassView"
+<UserControl x:Class="全自动网课核心WPF.Views.ConfigClassView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// Windows 剪贴板文本读取辅助类。

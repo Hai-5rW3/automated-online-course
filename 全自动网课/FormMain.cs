@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// 主窗口：配置库管理、配置编辑、区域/坐标拾取以及监视器启停。

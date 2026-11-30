@@ -6,7 +6,7 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace 全自动网课
+namespace 全自动网课核心
 {
     /// <summary>
     /// 全屏截图式区域选择窗口。
