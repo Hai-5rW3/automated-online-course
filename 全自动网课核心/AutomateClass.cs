@@ -116,7 +116,7 @@ namespace 全自动网课核心
         /// <summary>
         /// 选项字母表
         /// </summary>
-        private const string ABCD = "ABCD";
+        private const string ABCD = "ABCDEF";
         /// <summary>
         /// 匹配结束语时视为无意义、需要忽略的字符集合
         /// </summary>
@@ -384,7 +384,7 @@ namespace 全自动网课核心
                         {
                             double confidence = (double)(word.text.Length - i) / word.text.Length;
                             confidence *= (double)(optionAndOcrChars[c].Length - j) / optionAndOcrChars[c].Length;
-                            if (optionAndConfidenceRectangles.ContainsKey(c))
+                            if (!optionAndConfidenceRectangles.ContainsKey(c))
                             {
                                 optionAndConfidenceRectangles[c] = new List<(double confidence, Rectangle rectangle)>();
                             }
@@ -559,28 +559,60 @@ namespace 全自动网课核心
         /// <exception cref="InvalidOperationException">当选项字母不连续（缺少中间的某个选项）时抛出。</exception>
         private HashSet<char> GetOptionSet(string[] lines, int startIndex, int endIndex)
         {
-            logger.Debug($"开始扫描选项字母，行范围：[{startIndex},{endIndex}]。");
-            HashSet<char> allOptions = new HashSet<char>(4);
-            for (int i = startIndex; i <= endIndex; i++)
+            for (int funIndex = 0; funIndex < 3; funIndex++)
             {
-                for (int j = 0; j < lines[i].Length; j++)
+                logger.Debug($"开始扫描选项字母，行范围：[{startIndex},{endIndex}]。");
+                int nowOptionIndex = 0;
+                HashSet<char> allOptions = new HashSet<char>(ABCD.Length);
+                for (int i = startIndex; i <= endIndex; i++)
                 {
-                    if ('A' <= lines[i][j] && lines[i][j] <= 'D')
+                    for (int j = 0; j < lines[i].Length; j++)
                     {
-                        allOptions.Add(lines[i][j]);
+                        if (funIndex == 0)
+                        {
+                            string line = lines[i].TrimStart();
+                            if (line[j] == ABCD[nowOptionIndex] && j + 1 < line.Length && line[j + 1] == '.')
+                            {
+                                allOptions.Add(ABCD[nowOptionIndex]);
+                                nowOptionIndex++;
+                            }
+                        }
+                        else if (funIndex == 1)
+                        {
+                            string line = lines[i].TrimStart();
+                            if (line[j] == ABCD[nowOptionIndex])
+                            {
+                                allOptions.Add(ABCD[nowOptionIndex]);
+                                nowOptionIndex++;
+                            }
+                        }
+                        else if (funIndex == 2)
+                        {
+                            if (lines[i][j] == ABCD[nowOptionIndex])
+                            {
+                                allOptions.Add(ABCD[nowOptionIndex]);
+                                nowOptionIndex++;
+                            }
+                        }
+                        else
+                        {
+                            throw new Exception();
+                        }
+                        if (nowOptionIndex >= ABCD.Length) break;
                     }
+                    if (nowOptionIndex >= ABCD.Length) break;
                 }
-            }
-            for (int i = 0; i < allOptions.Count; i++)
-            {
-                if (!allOptions.Contains(ABCD[i]))
+                if (allOptions.Count >= 2)
                 {
-                    throw new InvalidOperationException(
-                        $"选项字母不连续：缺少选项 {ABCD[i]}。");
+                    logger.Info($"选项数量：{allOptions.Count}，选项：{string.Join("、", allOptions.OrderBy(c => c))}。");
+                    return allOptions;
+                }
+                else
+                {
+                    logger.Info($"选项数量：{allOptions.Count}，数量过低，使用新方案重试。");
                 }
             }
-            logger.Info($"选项数量：{allOptions.Count}，选项：{string.Join("、", allOptions.OrderBy(c => c))}。");
-            return allOptions;
+            return new HashSet<char>();
         }
         /// <summary>
         /// 获取题目基本信息
@@ -740,20 +772,20 @@ namespace 全自动网课核心
         /// <summary>
         /// 获取答案
         /// </summary>
-        /// <param name="text">复制得到的完整文本</param>
+        /// <param name="allOptions">本题的全部选项字母</param>
         /// <param name="lines">复制文本按行拆分后的内容</param>
         /// <returns>解析出的正确答案字母集合；未找到答案时为空集合</returns>
-        private HashSet<char> GetAnswers(string text, string[] lines)
+        private HashSet<char> GetAnswers(HashSet<char> allOptions, string[] lines)
         {
             logger.Debug("开始在复制内容中查找正确答案。");
-            HashSet<char> answers = new HashSet<char>(4);
+            HashSet<char> answers = new HashSet<char>(allOptions.Count);
             foreach (string line in lines)
             {
                 if (line.StartsWith("正确答案："))
                 {
                     foreach (char c in line)
                     {
-                        if ('A' <= c && c <= 'D')
+                        if (allOptions.Contains(c))
                         {
                             answers.Add(c);
                             logger.Debug($"解析到答案字母：{c}。");
@@ -827,7 +859,7 @@ namespace 全自动网课核心
                 logger.Info($"尝试第 {attempt}/{pointss.Length} 组选项位置。");
                 SimulateLeftClickOptionDefault(points, isDuoxuan);
                 CopySelectedText("搜索答案", out text, out lines);
-                HashSet<char> answers = GetAnswers(text, lines);
+                HashSet<char> answers = GetAnswers(allOptions, lines);
                 if (answers.Count == 0)
                 {
                     logger.Warn($"第 {attempt} 组选项位置未找到答案，恢复默认选项后尝试下一组。");
@@ -922,7 +954,6 @@ namespace 全自动网课核心
                     Thread.Sleep(800);
                 }
                 OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(isVideoEndFunctionConfig.Rectangle_OcrVideoTime.Value);
-                logger.Debug($"视频时长 OCR 原始文本：{ocrScreenResult.Text}");
                 int[] numbers = ocrScreenResult.Text.Split("/\\: \t\r\n／＼：".ToArray(), StringSplitOptions.RemoveEmptyEntries).Select(s => Convert.ToInt32(s)).ToArray();
                 if (numbers.Length == 6)
                 {
