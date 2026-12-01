@@ -137,6 +137,15 @@ namespace 全自动网课核心
         /// 视频结尾判断方式的尝试顺序
         /// </summary>
         private static List<IsVideoEndFunctionType> isVideoEndFunctionTypeList = (new List<IsVideoEndFunctionType>() { IsVideoEndFunctionType.VideoTime, IsVideoEndFunctionType.VideoEndText, IsVideoEndFunctionType.Timeout }).OrderBy(t => t).ToList();
+        private static Dictionary<char, char[]> optionAndOcrChars = new Dictionary<char, char[]>()
+        {
+            { 'A', new char[]{ 'A', 'R', '4' } },
+            { 'B', new char[]{ 'B', '8'  } },
+            { 'C', new char[]{ 'C', 'c', 'G' } },
+            { 'D', new char[]{ 'D', '0', 'O', 'o', 'Q' } },
+            { 'E', new char[]{ 'E' } },
+            { 'F', new char[]{ 'F' } },
+        };
 
         /// <summary>
         /// 运行检查线程
@@ -352,73 +361,55 @@ namespace 全自动网课核心
                 SimulateLeftClick(getOptionFunctionConfig.Point_QuestionNull.Value, 300);
                 OcrScreenResult ocrScreenResult = ocrScreen.OcrScreen(getOptionFunctionConfig.Rectangle_OcrQuestion.Value);
                 logger.Debug($"OCR 识别到 {ocrScreenResult.OcrWords.Length} 个文本块");
-                Dictionary<char, List<Rectangle>> optionAndRectangles = new Dictionary<char, List<Rectangle>>(count);
+                Dictionary<char, List<(double confidence, Rectangle rectangle)>> optionAndConfidenceRectangles = new Dictionary<char, List<(double confidence, Rectangle rectangle)>>(count);
                 foreach ((Rectangle rect, string text) word in ocrScreenResult.OcrWords)
                 {
                     foreach (char c in allOptions)
                     {
-                        if (word.text.Contains(c))
+                        int i = word.text.Length, j = optionAndOcrChars[c].Length;
+                        bool isFind = false;
+                        for (i = 0; i < word.text.Length; i++)
                         {
-                            if (!optionAndRectangles.ContainsKey(c))
+                            for (j = 0; j < optionAndOcrChars[c].Length; j++)
                             {
-                                optionAndRectangles[c] = new List<Rectangle>();
+                                if (word.text[i] == optionAndOcrChars[c][j])
+                                {
+                                    isFind = true;
+                                    break;
+                                }
                             }
-                            optionAndRectangles[c].Add(word.rect);
-                            break;
+                            if (isFind) break;
+                        }
+                        if (isFind)
+                        {
+                            double confidence = (double)(word.text.Length - i) / word.text.Length;
+                            confidence *= (double)(optionAndOcrChars[c].Length - j) / optionAndOcrChars[c].Length;
+                            if (optionAndConfidenceRectangles.ContainsKey(c))
+                            {
+                                optionAndConfidenceRectangles[c] = new List<(double confidence, Rectangle rectangle)>();
+                            }
+                            optionAndConfidenceRectangles[c].Add((confidence, word.rect));
                         }
                     }
                 }
                 foreach (char c in allOptions)
                 {
-                    int matchedCount = optionAndRectangles.TryGetValue(c, out List<Rectangle> rectangles) ? rectangles.Count : 0;
-                    logger.Debug($"选项 {c} 匹配到 {matchedCount} 个候选文本区域。");
+                    int optionWordCount = 0;
+                    if (optionAndConfidenceRectangles.ContainsKey(c))
+                    {
+                        optionWordCount = optionAndConfidenceRectangles[c]?.Count ?? 0;
+                    }
+                    logger.Debug($"选项 {c} 匹配到 {optionWordCount} 个候选文本区域。");
                 }
                 #endregion
-
-                Point[][] ret = ExhaustiveGetOptionPointss(allOptions, optionAndRectangles);
-                if (ret is null)
+                if (optionAndConfidenceRectangles.Count == count)
                 {
-                    logger.Info("未能找到全部选项位置，将使用模糊识别，这会使用上一次OCR的结果。");
-                    Dictionary<char, char[]> optionAndOcrChars = new Dictionary<char, char[]>()
-                    {
-                        {'A', new char[]{'A','R','4' } },
-                        {'B', new char[]{'B','8' } },
-                        {'C', new char[]{'C','c','G' } },
-                        {'D', new char[]{'D','0','O','o','Q'} },
-                    };
-
-                    optionAndRectangles = new Dictionary<char, List<Rectangle>>(count);
-                    foreach ((Rectangle rect, string text) word in ocrScreenResult.OcrWords)
-                    {
-                        foreach (char c in allOptions)
-                        {
-                            foreach (char ocrChar in optionAndOcrChars[c])
-                            {
-                                if (word.text.Contains(ocrChar))
-                                {
-                                    if (!optionAndRectangles.ContainsKey(c))
-                                    {
-                                        optionAndRectangles[c] = new List<Rectangle>();
-                                    }
-                                    optionAndRectangles[c].Add(word.rect);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    foreach (char c in allOptions)
-                    {
-                        int matchedCount = optionAndRectangles.TryGetValue(c, out List<Rectangle> rectangles) ? rectangles.Count : 0;
-                        logger.Debug($"选项 {c} 匹配到 {matchedCount} 个候选文本区域。");
-                    }
-
-                    ret = ExhaustiveGetOptionPointss(allOptions, optionAndRectangles);
-                    if (ret is null) logger.Warn("模糊识别失败");
-                    return ret;
+                    return ExhaustiveGetOptionPointss(allOptions, optionAndConfidenceRectangles);
                 }
                 else
                 {
-                    return ret;
+                    logger.Error($"未能找到全部选项位置：期望 {count} 个选项，实际只识别到 {optionAndConfidenceRectangles.Count} 个。");
+                    return null;
                 }
             }
             else if (type == GetOptionFunctionType.CursorType)
@@ -502,69 +493,61 @@ namespace 全自动网课核心
             else
                 throw new ArgumentOutOfRangeException(nameof(type), type, "不支持的选项位置获取方式。");
         }
-        private Point[][] ExhaustiveGetOptionPointss(HashSet<char> allOptions, Dictionary<char, List<Rectangle>> optionAndRectangles)
+        private Point[][] ExhaustiveGetOptionPointss(HashSet<char> allOptions, Dictionary<char, List<(double confidence, Rectangle rectangle)>> optionAndConfidenceRectangles)
         {
             int count = allOptions.Count;
+
             #region 穷举选项位置组合
-            List<Point[]> pointss = new List<Point[]>();
+            List<(double confidence, Point[] points)> pointsAndConfidences = new List<(double confidence, Point[])>();
             int[] optionIndexs = new int[count + 1];
-            if (optionAndRectangles.Count == count)
+            while (optionIndexs[count] < 1)
             {
-                foreach (char c in allOptions)
+                Point[] points = new Point[count];
+                double confidence = 1.0;
+                bool legal = true;
+                for (int i = 0; i < count; i++)
                 {
-                    int Compare(Rectangle r1, Rectangle r2)
-                    {
-                        if (r1.Y < r2.Y)
-                            return -1;
-                        else if (r1.Y == r2.Y)
-                            return 0;
-                        else
-                            return 1;
-                    }
-                    optionAndRectangles[c].Sort(Compare);
+                    confidence *= optionAndConfidenceRectangles[ABCD[i]][optionIndexs[i]].confidence;
+                    Rectangle rect = optionAndConfidenceRectangles[ABCD[i]][optionIndexs[i]].rectangle;
+                    points[i] = new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
                 }
-
-                while (optionIndexs[count] < 1)
+                for (int i = 0; i + 1 < count; i++)
                 {
-                    Point[] points = new Point[count];
-                    foreach (char c in allOptions)
+                    if (points[i].Y >= points[i + 1].Y)
                     {
-                        Rectangle rect = optionAndRectangles[c][optionIndexs[c - 'A']];
-                        points[c - 'A'] = new Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
+                        legal = true;
+                        break;
                     }
-                    pointss.Add(points);
+                }
+                if (legal) pointsAndConfidences.Add((confidence, points));
 
-                    //optionIndexs++
-                    optionIndexs[0]++;
-                    for (int i = 0; i < count; i++)
+                //optionIndexs++
+                optionIndexs[0]++;
+                for (int i = 0; i < count; i++)
+                {
+                    if (optionIndexs[i] >= optionAndConfidenceRectangles[ABCD[i]].Count)
                     {
-                        if (optionIndexs[i] >= optionAndRectangles[ABCD[i]].Count)
-                        {
-                            optionIndexs[i] = 0;
-                            optionIndexs[i + 1]++;
-                        }
+                        optionIndexs[i] = 0;
+                        optionIndexs[i + 1]++;
                     }
                 }
             }
-            else
-            {
-                logger.Error($"未能找到全部选项位置：期望 {count} 个选项，实际只识别到 {optionAndRectangles.Count} 个。");
-                return null;
-            }
+            pointsAndConfidences.Sort((a, b) => b.confidence.CompareTo(a.confidence));
             #endregion
 
-            logger.Info($"OCR 共生成 {pointss.Count} 组候选选项位置。");
-            foreach (Point[] points in pointss)
+            logger.Info($"OCR 共生成 {pointsAndConfidences.Count} 组候选选项位置，最高置信度为 {pointsAndConfidences?.ElementAt(0).confidence ?? 0.0}");
+            foreach (var pointsAndConfidence in pointsAndConfidences)
             {
                 StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < points.Length; i++)
+                for (int i = 0; i < pointsAndConfidence.points.Length; i++)
                 {
-                    sb.Append($"选项{ABCD[i]}的位置是：({points[i].X},{points[i].Y})；");
+                    sb.Append($"选项{ABCD[i]}的位置是：({pointsAndConfidence.points[i].X},{pointsAndConfidence.points[i].Y})；");
                 }
+                sb.Append($"置信度：{pointsAndConfidence.confidence}。");
                 logger.Debug(sb.ToString());
             }
 
-            return pointss.ToArray();
+            return pointsAndConfidences.Select(t => t.points).ToArray();
         }
         /// <summary>
         /// 从指定行范围中扫描出全部选项字母
