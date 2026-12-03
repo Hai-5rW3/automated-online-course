@@ -564,43 +564,50 @@ namespace 全自动网课核心
                 logger.Debug($"开始扫描选项字母，行范围：[{startIndex},{endIndex}]。");
                 int nowOptionIndex = 0;
                 HashSet<char> allOptions = new HashSet<char>(ABCD.Length);
-                for (int i = startIndex; i <= endIndex; i++)
+                for (int i = startIndex; i <= endIndex && nowOptionIndex < ABCD.Length; i++)
                 {
-                    for (int j = 0; j < lines[i].Length; j++)
+                    if (funIndex == 0)
                     {
-                        if (funIndex == 0)
+                        string line = lines[i].TrimStart();
+                        for (int j = 0; j < line.Length; j++)
                         {
-                            string line = lines[i].TrimStart();
                             if (line[j] == ABCD[nowOptionIndex] && j + 1 < line.Length && line[j + 1] == '.')
                             {
                                 allOptions.Add(ABCD[nowOptionIndex]);
                                 nowOptionIndex++;
+                                break; //多个选项不在同一行
                             }
                         }
-                        else if (funIndex == 1)
+                    }
+                    else if (funIndex == 1)
+                    {
+                        string line = lines[i].TrimStart();
+                        for (int j = 0; j < line.Length; j++)
                         {
-                            string line = lines[i].TrimStart();
                             if (line[j] == ABCD[nowOptionIndex])
                             {
                                 allOptions.Add(ABCD[nowOptionIndex]);
                                 nowOptionIndex++;
+                                break;
                             }
                         }
-                        else if (funIndex == 2)
+                    }
+                    else if (funIndex == 2)
+                    {
+                        for (int j = 0; j < lines[i].Length; j++)
                         {
                             if (lines[i][j] == ABCD[nowOptionIndex])
                             {
                                 allOptions.Add(ABCD[nowOptionIndex]);
                                 nowOptionIndex++;
+                                break;
                             }
                         }
-                        else
-                        {
-                            throw new Exception();
-                        }
-                        if (nowOptionIndex >= ABCD.Length) break;
                     }
-                    if (nowOptionIndex >= ABCD.Length) break;
+                    else
+                    {
+                        throw new Exception("不支持的方法");
+                    }
                 }
                 if (allOptions.Count >= 2)
                 {
